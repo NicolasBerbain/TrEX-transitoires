@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrEX — Transitoires Explorer</title>
+<!--
+  TrEX — Transitoires Explorer. Prototype v1, 25 décembre 2026.
+  Un seul fichier autonome : aucune bibliothèque, aucune police, aucune image externe.
+  Tout le traitement audio est local, dans le navigateur. Rien n'est envoyé.
+  Écoute d'abord, graphiques ensuite. Aucun score, aucun jugement automatique.
+-->
+<style>
+  :root{
+    --creme:#f7f2e7; --papier:#fffdf7; --encre:#22303a; --bleu:#17364a;
+    --bleu2:#294657; --or:#b4874b; --bord:#d8cfba; --doux:#6b7a83;
+    --a:#17364a; --b:#7a4a2b;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--creme);color:var(--encre);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.45}
+  header{padding:22px 16px 8px;text-align:center}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;color:var(--bleu);
+    font-size:30px;margin:0;letter-spacing:.02em}
+  .sous{font-family:Georgia,serif;font-style:italic;color:var(--bleu2);margin:4px 0 2px}
+  .local{font-size:13px;color:var(--doux);margin:2px 0 0}
+  main{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+  section.carte{background:var(--papier);border:1px solid var(--bord);border-radius:12px;
+    padding:14px;margin:14px 0}
+  h2{font-family:Georgia,serif;color:var(--bleu);font-size:21px;margin:0 0 4px}
+  h3{font-family:Georgia,serif;color:var(--bleu);font-size:17px;margin:16px 0 6px}
+  p{margin:6px 0}
+  .petit{font-size:13.5px;color:var(--doux)}
+  .rangee{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+  button,.bouton-fichier{appearance:none;border:1px solid var(--bleu);background:var(--bleu);
+    color:#fff;border-radius:9px;padding:11px 14px;font-size:15px;cursor:pointer;
+    min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  button.secondaire,.bouton-fichier{background:#fff;color:var(--bleu)}
+  button:disabled{opacity:.45;cursor:default}
+  button.actif{background:var(--or);border-color:var(--or);color:#fff}
+  input[type=file]{display:none}
+  input[type=text],select,textarea{font:inherit;color:var(--encre);background:#fff;
+    border:1px solid var(--bord);border-radius:8px;padding:9px;min-height:44px}
+  textarea{width:100%;min-height:74px;resize:vertical}
+  label{font-size:14px}
+  .nom-prise{flex:1 1 160px}
+  .infos{font-size:13.5px;color:var(--bleu2);min-height:20px}
+  .alerte{background:#fdf3e0;border:1px solid #e3c98f;border-radius:9px;padding:10px 12px;margin:8px 0;font-size:14.5px}
+  .vue{margin:10px 0 2px}
+  .vue-titre{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .vue-titre b{font-family:Georgia,serif;color:var(--bleu);font-weight:600}
+  .vue-titre span{font-size:12.5px;color:var(--doux);text-align:right}
+  .cadre{position:relative;border:1px solid var(--bord);border-radius:8px;overflow:hidden;background:#fbf7ec;touch-action:none}
+  .cadre canvas{display:block;width:100%}
+  .cadre canvas.dessus{position:absolute;inset:0;height:100%}
+  .h-onde{height:110px}.h-env{height:90px}.h-spec{height:170px}
+  @media(min-width:700px){.h-onde{height:130px}.h-env{height:105px}.h-spec{height:210px}}
+  .curseurs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+  .curseurs label{font-size:13px;color:var(--doux)}
+  input[type=range]{width:100%;min-height:36px;accent-color:var(--bleu)}
+  .repere{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--bord);padding:8px 0}
+  .repere input[type=number]{width:96px;font:inherit;border:1px solid var(--bord);border-radius:8px;padding:8px;min-height:44px}
+  .repere button{padding:8px 10px;min-height:44px}
+  .pastille{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px}
+  details{margin:8px 0}
+  summary{cursor:pointer;font-family:Georgia,serif;color:var(--bleu);font-size:17px;padding:8px 0}
+  .grille-reglages{display:grid;grid-template-columns:1fr;gap:8px}
+  @media(min-width:700px){.grille-reglages{grid-template-columns:1fr 1fr 1fr}}
+  .grille-reglages label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+  footer{text-align:center;color:var(--doux);font-size:13px;padding:0 16px 30px}
+  .cache{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>TrEX — Transitoires Explorer</h1>
+  <p class="sous">explorer comment le son s'établit et s'éteint</p>
+  <p class="local">Traitement local, dans ce navigateur. Rien n'est envoyé, rien n'est mesuré à distance.</p>
+</header>
+<main>
+
+<section class="carte" aria-label="Démarche">
+  <h2>Écouter d'abord</h2>
+  <p>Deux prises courtes de notes isolées, A et B. Écoutez-les avant de regarder les
+  graphiques, notez ce qui semble différent, puis agrandissez l'attaque et l'extinction.
+  TrEX ne donne ni score, ni verdict : il rend l'écoute inspectable.</p>
+  <p class="petit">Même téléphone, même pièce, même distance au micro pour les deux essais.
+  Gardez un peu de silence avant et après chaque son.</p>
+</section>
+
+<section class="carte" aria-label="Réglages d'affichage">
+  <h2>Réglages d'affichage</h2>
+  <div class="grille-reglages">
+    <label>Référence de niveau de l'enveloppe
+      <select id="reg-reference">
+        <option value="commune" selected>Commune aux deux prises</option>
+        <option value="propre">Propre à chaque prise</option>
+      </select>
+    </label>
+    <label>Fenêtre de l'enveloppe (RMS)
+      <select id="reg-fenetre-env">
+        <option value="2">2 ms</option>
+        <option value="5" selected>5 ms</option>
+        <option value="10">10 ms</option>
+        <option value="20">20 ms</option>
+      </select>
+    </label>
+    <label>Spectrogramme : taille de FFT
+      <select id="reg-fft">
+        <option value="512">512 — plus fin en temps</option>
+        <option value="1024" selected>1024 — compromis</option>
+        <option value="2048">2048 — plus fin en fréquence</option>
+      </select>
+    </label>
+    <label>Échelle des fréquences
+      <select id="reg-echelle">
+        <option value="log" selected>Logarithmique (50 Hz – 8 kHz)</option>
+        <option value="lin">Linéaire (0 – 8 kHz)</option>
+      </select>
+    </label>
+  </div>
+  <p class="petit" id="explication-reference"></p>
+  <p class="petit" id="explication-fft"></p>
+</section>
+
+<div id="prises"></div>
+
+<section class="carte" aria-label="Intervalle entre repères">
+  <h2>Intervalle entre deux repères</h2>
+  <p class="petit">Choisissez deux repères que vous avez posés. L'intervalle est celui de
+  <em>vos</em> repères, avec leurs noms — pas une « durée de l'attaque » objective.
+  Aucune durée plus courte n'est meilleure en soi.</p>
+  <div class="rangee">
+    <select id="intervalle-1" aria-label="Premier repère"></select>
+    <span>→</span>
+    <select id="intervalle-2" aria-label="Second repère"></select>
+  </div>
+  <p id="intervalle-resultat" class="infos">Posez des repères sur les prises pour mesurer un intervalle.</p>
+  <h3>Comparaison — vos observations</h3>
+  <textarea id="obs-comparaison" placeholder="Ce que j'entends de différent entre A et B, avant et après les graphiques…"></textarea>
+</section>
+
+<section class="carte" aria-label="Conserver et reprendre">
+  <h2>Conserver et reprendre</h2>
+  <p class="petit">Dans ce navigateur (localStorage) : noms des prises, repères, observations
+  et réglages d'affichage. <strong>Pas l'audio</strong> : les prises elles-mêmes disparaissent
+  à la fermeture de la page, sauf si vous les avez enregistrées par ailleurs.
+  L'export ci-dessous contient repères, observations, réglages et noms — pas l'audio,
+  pour rester un petit fichier lisible. Réimportez-le pour retrouver votre travail,
+  puis rechargez les prises.</p>
+  <div class="rangee">
+    <button id="btn-export" type="button">Exporter repères et observations (JSON)</button>
+    <label class="bouton-fichier" for="fichier-import">Importer un export TrEX</label>
+    <input type="file" id="fichier-import" accept=".json,application/json">
+    <button id="btn-oublier" type="button" class="secondaire">Tout oublier dans ce navigateur</button>
+  </div>
+  <p id="message-conservation" class="infos"></p>
+</section>
+
+<section class="carte" aria-label="Aide">
+  <h2>Aide</h2>
+  <details>
+    <summary>Un premier usage</summary>
+    <ol>
+      <li>Choisissez une note confortable et formulez une intention, par exemple
+      « une attaque douce, mais immédiatement présente ».</li>
+      <li>Enregistrez deux essais avec le même téléphone, dans la même pièce, sans changer
+      la distance ni l'orientation du micro. Gardez du silence avant et après.</li>
+      <li>Écoutez A puis B avant de regarder les graphiques ; notez ce qui semble différent.</li>
+      <li>Agrandissez les deux attaques, puis les deux extinctions. Posez des repères,
+      déplacez-les, observez les écarts.</li>
+      <li>Refaites quelques essais : la différence entendue et observée se retrouve-t-elle ?</li>
+    </ol>
+    <p class="petit">C'est un essai pédagogique, pas un protocole expérimental validé.
+    Un seul couple A/B ne permet pas d'attribuer une différence à un geste particulier.</p>
+  </details>
+  <details>
+    <summary>Ce que montrent les trois vues — et leurs précautions</summary>
+    <p><b>Forme d'onde.</b> Elle situe les événements et sert à placer les repères.
+    Une amplitude numérique n'est pas une pression acoustique calibrée.</p>
+    <p><b>Enveloppe relative.</b> Elle montre la montée et la décroissance du niveau.
+    La fenêtre d'analyse et la référence de niveau influencent la courbe : elles sont
+    indiquées au-dessus des graphiques. Référence commune : A et B sont comparables en niveau.
+    Référence propre à chacune : chaque courbe remplit le cadre, on compare des formes,
+    plus des niveaux.</p>
+    <p><b>Spectrogramme.</b> Il montre l'apparition et la disparition des composantes
+    fréquentielles. Le compromis temps–fréquence est explicite : une FFT longue précise
+    les fréquences mais étale les instants, une FFT courte fait l'inverse. Un bord
+    graphique n'est pas un instant physique exact.</p>
+    <p class="petit">Les axes sont en millisecondes et secondes réelles. Aligner la vue sur
+    un repère déplace seulement l'origine visuelle : le son n'est ni étiré, ni normalisé.
+    L'écoute A/B n'applique aucune normalisation de gain cachée.</p>
+  </details>
+  <details>
+    <summary>Repères, mesures, limites</summary>
+    <p>Les frontières de l'attaque et de l'extinction ne sont pas des évidences universelles.
+    Marquez ce que vous entendez : apparition audible, changement de régime, fin perçue.
+    L'intervalle affiché est celui de vos deux repères, avec leurs noms.</p>
+    <p>TrEX ne permet pas de déduire la position de la langue, le geste d'embouchure,
+    la détente, ni le délai entre l'intention et la production du son. Il ne dit pas
+    quelle prise est la meilleure. Les seuils automatiques et temps de montée restent
+    des indicateurs candidats, à examiner avec un spécialiste en acoustique.</p>
+  </details>
+  <details>
+    <summary>Téléphone, micro, confidentialité</summary>
+    <p>Enregistrer au micro demande une page ouverte en HTTPS (ou en local sur l'ordinateur)
+    et votre permission explicite. Un fichier HTML téléchargé sur le téléphone ne garantit
+    pas à lui seul l'accès au micro : dans ce cas, enregistrez avec l'application dictaphone
+    du téléphone, puis importez le fichier ici.</p>
+    <p>TrEX demande au navigateur de couper gain automatique, réduction de bruit et
+    annulation d'écho, mais le téléphone peut ne pas respecter cette demande : l'état
+    réellement obtenu est indiqué sous chaque prise quand le navigateur le révèle.
+    Saturation, bruit de fond et réverbération de la pièce font partie de l'enregistrement.</p>
+    <p>Tout est traité localement : enregistrements, noms, annotations ne quittent pas
+    l'appareil. Aucun compteur, aucune analyse à distance. Ce qui est mémorisé dans le
+    navigateur est décrit plus haut, section « Conserver et reprendre ».</p>
+  </details>
+</section>
+</main>
+<footer>TrEX — prototype d'exploration. L'oreille d'abord, le graphique ensuite.</footer>
+
+<script>
+"use strict";
+/* ================= État ================= */
+const $=s=>document.querySelector(s);
+const LIBELLES=["apparition audible","changement de régime","fin perçue","libre"];
+let compteurRepere=1;
+const reglages={reference:"commune",fenetreEnv:5,fft:1024,echelle:"log"};
+function nouvellePrise(id,couleur){
+  return {id,couleur,nom:"Prise "+id,buffer:null,mono:null,sr:0,duree:0,source:"",
+    vue:{t0:0,t1:0},curseur:0,reperes:[],obs:"",env:null,envMax:0,spec:null,
+    lecture:null,lectureDebut:0,lectureDepart:0,lectureFin:0,raf:0,enregistrement:null};
+}
+const prises={A:nouvellePrise("A","#17364a"),B:nouvellePrise("B","#7a4a2b")};
+let contexteAudio=null;
+function audio(){
+  if(!contexteAudio) contexteAudio=new (window.AudioContext||window.webkitAudioContext)();
+  if(contexteAudio.state==="suspended") contexteAudio.resume();
+  return contexteAudio;
+}
+const fmtMs=t=>(t*1000).toFixed(t<0.1?1:0).replace(".",",")+" ms";
+const fmtS=t=>t.toFixed(2).replace(".",",")+" s";
+const borne=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ================= Interface des prises ================= */
+function construirePrises(){
+  const hote=$("#prises");
+  for(const id of ["A","B"]){
+    const p=prises[id];
+    const sec=document.createElement("section");
+    sec.className="carte"; sec.id="prise-"+id;
+    sec.innerHTML=`
+      <h2><span class="pastille" style="background:${p.couleur}"></span> Prise ${id}</h2>
+      <div class="rangee">
+        <input type="text" class="nom-prise" id="nom-${id}" value="${p.nom}" aria-label="Nom de la prise ${id}">
+        <button type="button" id="btn-micro-${id}">Enregistrer au micro</button>
+        <label class="bouton-fichier" for="fichier-${id}">Importer un fichier audio</label>
+        <input type="file" id="fichier-${id}" accept="audio/*,.wav,.mp3,.m4a,.ogg">
+      </div>
+      <p class="infos" id="infos-${id}">Aucune prise pour le moment.</p>
+      <div class="rangee">
+        <button type="button" id="btn-lire-${id}" disabled>Écouter</button>
+        <button type="button" id="btn-zone-${id}" class="secondaire" disabled>Écouter la zone agrandie</button>
+        <button type="button" id="btn-debut-${id}" class="secondaire" disabled>Retour au début</button>
+        <span class="infos" id="position-${id}"></span>
+      </div>
+      <div class="rangee" role="group" aria-label="Zoom prise ${id}">
+        <button type="button" id="btn-vue-${id}" class="secondaire" disabled>Vue entière</button>
+        <button type="button" id="btn-attaque-${id}" class="secondaire" disabled>Agrandir l'attaque</button>
+        <button type="button" id="btn-extinction-${id}" class="secondaire" disabled>Agrandir l'extinction</button>
+        <button type="button" id="btn-zoomplus-${id}" class="secondaire" disabled>Zoom +</button>
+        <button type="button" id="btn-zoommoins-${id}" class="secondaire" disabled>Zoom −</button>
+      </div>
+      <div class="curseurs">
+        <label>Début de la zone <span id="zone-debut-txt-${id}"></span>
+          <input type="range" id="zone-debut-${id}" min="0" max="1000" value="0" disabled></label>
+        <label>Fin de la zone <span id="zone-fin-txt-${id}"></span>
+          <input type="range" id="zone-fin-${id}" min="0" max="1000" value="1000" disabled></label>
+      </div>
+      <div id="vues-${id}"></div>
+      <div class="rangee">
+        <button type="button" id="btn-repere-${id}" class="secondaire" disabled>Poser un repère au curseur</button>
+        <span class="petit">Touchez un graphique pour placer le curseur, glissez un repère pour le déplacer, molette ou pincement pour zoomer.</span>
+      </div>
+      <div id="reperes-${id}"></div>
+      <h3>Observations — prise ${id}</h3>
+      <textarea id="obs-${id}" placeholder="Ce que j'entends, ce que je vois, ce qui reste incertain…"></textarea>`;
+    hote.appendChild(sec);
+    const vues=$("#vues-"+id);
+    for(const [cle,titre,classe] of [["onde","Forme d'onde","h-onde"],["env","Enveloppe relative","h-env"],["spec","Spectrogramme","h-spec"]]){
+      const d=document.createElement("div"); d.className="vue";
+      d.innerHTML=`<div class="vue-titre"><b>${titre}</b><span id="note-${cle}-${id}"></span></div>
+        <div class="cadre ${classe}"><canvas id="cv-${cle}-${id}"></canvas><canvas class="dessus" id="ov-${cle}-${id}"></canvas></div>`;
+      vues.appendChild(d);
+    }
+    brancherPrise(p);
+  }
+}
+/* ================= Branchements ================= */
+function brancherPrise(p){
+  const id=p.id;
+  $("#nom-"+id).addEventListener("input",e=>{p.nom=e.target.value;sauver();majIntervalleChoix();});
+  $("#obs-"+id).addEventListener("input",e=>{p.obs=e.target.value;sauver();});
+  $("#fichier-"+id).addEventListener("change",e=>{
+    const f=e.target.files[0]; if(f) importerFichier(p,f); e.target.value="";
+  });
+  $("#btn-micro-"+id).addEventListener("click",()=>basculerMicro(p));
+  $("#btn-lire-"+id).addEventListener("click",()=>{
+    if(p.lecture) arreterLecture(p); else lire(p,p.curseur>=p.duree-0.01?0:p.curseur,p.duree);
+  });
+  $("#btn-zone-"+id).addEventListener("click",()=>lire(p,p.vue.t0,p.vue.t1));
+  $("#btn-debut-"+id).addEventListener("click",()=>{arreterLecture(p);p.curseur=0;dessinerDessus(p);majPosition(p);});
+  $("#btn-vue-"+id).addEventListener("click",()=>{p.vue={t0:0,t1:p.duree};majVue(p);});
+  $("#btn-attaque-"+id).addEventListener("click",()=>agrandir(p,"attaque"));
+  $("#btn-extinction-"+id).addEventListener("click",()=>agrandir(p,"extinction"));
+  $("#btn-zoomplus-"+id).addEventListener("click",()=>zoomer(p,0.5,(p.vue.t0+p.vue.t1)/2));
+  $("#btn-zoommoins-"+id).addEventListener("click",()=>zoomer(p,2,(p.vue.t0+p.vue.t1)/2));
+  for(const cote of ["debut","fin"]){
+    $("#zone-"+cote+"-"+id).addEventListener("input",e=>{
+      const v=e.target.value/1000*p.duree;
+      if(cote==="debut") p.vue.t0=Math.min(v,p.vue.t1-0.005); else p.vue.t1=Math.max(v,p.vue.t0+0.005);
+      majVue(p,false);
+    });
+  }
+  $("#btn-repere-"+id).addEventListener("click",()=>{
+    p.reperes.push({id:compteurRepere++,t:p.curseur,label:LIBELLES[0]});
+    p.reperes.sort((a,b)=>a.t-b.t); majReperes(p); sauver();
+  });
+  for(const cle of ["onde","env","spec"]) brancherCadre(p,cle);
+}
+function activer(p){
+  for(const s of ["lire","zone","debut","vue","attaque","extinction","zoomplus","zoommoins","repere"])
+    $("#btn-"+s+"-"+p.id).disabled=false;
+  $("#zone-debut-"+p.id).disabled=false; $("#zone-fin-"+p.id).disabled=false;
+}
+
+/* ================= Acquisition ================= */
+async function importerFichier(p,fichier){
+  try{
+    const donnees=await fichier.arrayBuffer();
+    const buffer=await audio().decodeAudioData(donnees);
+    recevoir(p,buffer,fichier.name,"fichier importé");
+  }catch(e){ $("#infos-"+p.id).textContent="Impossible de décoder ce fichier audio dans ce navigateur. Essayez wav, mp3, m4a ou ogg."; }
+}
+async function basculerMicro(p){
+  const btn=$("#btn-micro-"+p.id);
+  if(p.enregistrement){ p.enregistrement.stop(); return; }
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $("#infos-"+p.id).innerHTML="Micro indisponible ici : il faut une page en HTTPS (ou locale sur l'ordinateur) et votre permission. Sinon, enregistrez avec le dictaphone du téléphone puis importez le fichier.";
+    return;
+  }
+  try{
+    const flux=await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const piste=flux.getAudioTracks()[0];
+    const reglagesObtenus=piste&&piste.getSettings?piste.getSettings():{};
+    const morceaux=[]; const rec=new MediaRecorder(flux);
+    p.enregistrement=rec;
+    rec.ondataavailable=e=>{if(e.data.size) morceaux.push(e.data);};
+    rec.onstop=async()=>{
+      flux.getTracks().forEach(t=>t.stop()); p.enregistrement=null;
+      btn.textContent="Enregistrer au micro"; btn.classList.remove("actif");
+      try{
+        const blob=new Blob(morceaux,{type:rec.mimeType});
+        const buffer=await audio().decodeAudioData(await blob.arrayBuffer());
+        const etat=["echoCancellation","noiseSuppression","autoGainControl"].map(k=>
+          k==="echoCancellation"?"écho":k==="noiseSuppression"?"bruit":"gain auto")
+          .map((nom,i)=>{const k=["echoCancellation","noiseSuppression","autoGainControl"][i];
+            return nom+" : "+(reglagesObtenus[k]===undefined?"non révélé par le navigateur":reglagesObtenus[k]?"actif":"coupé");}).join(" · ");
+        recevoir(p,buffer,"Enregistrement micro","micro — traitements demandés coupés ; état obtenu : "+etat);
+      }catch(e){ $("#infos-"+p.id).textContent="Enregistrement reçu mais non décodable dans ce navigateur. Importez plutôt un fichier wav ou m4a."; }
+    };
+    rec.start(); btn.textContent="Arrêter l'enregistrement"; btn.classList.add("actif");
+    $("#infos-"+p.id).textContent="Enregistrement en cours… jouez une note isolée, avec du silence avant et après, puis arrêtez.";
+  }catch(e){
+    $("#infos-"+p.id).textContent="Micro refusé ou indisponible. Vérifiez la permission du navigateur, ou importez un fichier enregistré par ailleurs.";
+  }
+}
+function recevoir(p,buffer,nom,source){
+  arreterLecture(p);
+  p.buffer=buffer; p.sr=buffer.sampleRate; p.duree=buffer.duration; p.source=source;
+  if(!p.nom||p.nom==="Prise "+p.id){p.nom=nom.replace(/\.[^.]+$/,"");$("#nom-"+p.id).value=p.nom;}
+  /* Mono : moyenne des canaux, sans normalisation. */
+  p.mono=new Float32Array(buffer.length);
+  for(let c=0;c<buffer.numberOfChannels;c++){
+    const d=buffer.getChannelData(c);
+    for(let i=0;i<d.length;i++) p.mono[i]+=d[i]/buffer.numberOfChannels;
+  }
+  p.vue={t0:0,t1:p.duree}; p.curseur=0;
+  p.reperes=p.reperes.filter(r=>r.t<=p.duree);
+  calculerEnveloppe(p); calculerSpectrogramme(p); activer(p); majVue(p); majReperes(p);
+  let txt=`${fmtS(p.duree)} · ${p.sr} Hz · ${buffer.numberOfChannels} canal(aux) · ${source}.`;
+  if(p.duree>30) txt+=" Prise longue : TrEX est pensé pour des notes isolées de quelques secondes, l'affichage peut ralentir.";
+  $("#infos-"+p.id).textContent=txt;
+  majNotes(); sauver();
+}
+
+/* ================= Analyses locales ================= */
+function calculerEnveloppe(p){
+  if(!p.mono) return;
+  const fenetre=Math.max(1,Math.round(p.sr*reglages.fenetreEnv/1000));
+  const pas=Math.max(1,Math.round(fenetre/2));
+  const n=Math.max(1,Math.floor((p.mono.length-fenetre)/pas)+1);
+  p.env=new Float32Array(n); p.envPas=pas/p.sr; p.envMax=0;
+  for(let i=0;i<n;i++){
+    let s=0; const debut=i*pas;
+    for(let j=0;j<fenetre;j++){const v=p.mono[debut+j]||0;s+=v*v;}
+    p.env[i]=Math.sqrt(s/fenetre); if(p.env[i]>p.envMax)p.envMax=p.env[i];
+  }
+}
+/* FFT itérative maison (Cooley–Tukey, base 2). */
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1;
+    for(;j&bit;bit>>=1) j^=bit;
+    j^=bit;
+    if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}
+  }
+  for(let taille=2;taille<=n;taille<<=1){
+    const angle=-2*Math.PI/taille, wr=Math.cos(angle), wi=Math.sin(angle);
+    for(let i=0;i<n;i+=taille){
+      let cwr=1,cwi=0;
+      for(let j=0;j<taille/2;j++){
+        const a=i+j,b=a+taille/2;
+        const tr=re[b]*cwr-im[b]*cwi, ti=re[b]*cwi+im[b]*cwr;
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+        const nwr=cwr*wr-cwi*wi; cwi=cwr*wi+cwi*wr; cwr=nwr;
+      }
+    }
+  }
+}
+function calculerSpectrogramme(p){
+  if(!p.mono) return;
+  const N=reglages.fft, pas=N/4, bins=N/2;
+  const frames=Math.max(1,Math.floor((p.mono.length-N)/pas)+1);
+  const mag=new Float32Array(frames*bins);
+  const fenetre=new Float32Array(N);
+  for(let i=0;i<N;i++) fenetre[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1)); /* Hann */
+  const re=new Float64Array(N), im=new Float64Array(N);
+  let max=0;
+  for(let f=0;f<frames;f++){
+    re.fill(0); im.fill(0);
+    const debut=f*pas;
+    for(let i=0;i<N;i++) re[i]=(p.mono[debut+i]||0)*fenetre[i];
+    fft(re,im);
+    for(let b=0;b<bins;b++){
+      const m=Math.sqrt(re[b]*re[b]+im[b]*im[b])/N;
+      mag[f*bins+b]=m; if(m>max)max=m;
+    }
+  }
+  p.spec={mag,frames,bins,pasTemps:pas/p.sr,N,max:max||1};
+}
+/* ================= Dessin des trois vues ================= */
+function preparerCanvas(cv){
+  const r=cv.parentElement.getBoundingClientRect();
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.max(50,Math.round(r.width*dpr));
+  cv.height=Math.max(40,Math.round(r.height*dpr));
+  const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,l:r.width,h:r.height};
+}
+const xDe=(p,t,l)=> (t-p.vue.t0)/(p.vue.t1-p.vue.t0)*l;
+const tDe=(p,x,l)=> p.vue.t0 + x/l*(p.vue.t1-p.vue.t0);
+function axeTemps(ctx,p,l,h){
+  ctx.fillStyle="#6b7a83"; ctx.font="11px sans-serif"; ctx.textAlign="center";
+  const span=p.vue.t1-p.vue.t0;
+  const pasBrut=span/5, puissances=[0.005,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10];
+  const pas=puissances.find(v=>v>=pasBrut)||10;
+  ctx.strokeStyle="#e7ddc8"; ctx.beginPath();
+  for(let t=Math.ceil(p.vue.t0/pas)*pas;t<=p.vue.t1;t+=pas){
+    const x=xDe(p,t,l); ctx.moveTo(x,0); ctx.lineTo(x,h-16);
+    ctx.fillText(span<1?Math.round(t*1000)+" ms":t.toFixed(pas<1?2:1).replace(".",",")+" s",x,h-4);
+  }
+  ctx.stroke(); ctx.textAlign="left";
+}
+function dessiner(p){
+  if(!p.mono) return;
+  dessinerOnde(p); dessinerEnv(p); dessinerSpec(p); dessinerDessus(p);
+}
+function dessinerOnde(p){
+  const {ctx,l,h}=preparerCanvas($("#cv-onde-"+p.id));
+  const haut=h-16; ctx.clearRect(0,0,l,h); axeTemps(ctx,p,l,h);
+  ctx.strokeStyle="#d8cfba"; ctx.beginPath(); ctx.moveTo(0,haut/2); ctx.lineTo(l,haut/2); ctx.stroke();
+  ctx.strokeStyle=p.couleur; ctx.lineWidth=1; ctx.beginPath();
+  const i0=Math.floor(p.vue.t0*p.sr), i1=Math.ceil(p.vue.t1*p.sr);
+  for(let x=0;x<l;x++){
+    const a=i0+Math.floor(x/l*(i1-i0)), b=Math.max(a+1,i0+Math.floor((x+1)/l*(i1-i0)));
+    let mn=1,mx=-1;
+    const saut=Math.max(1,Math.floor((b-a)/400));
+    for(let i=a;i<b;i+=saut){const v=p.mono[i]||0;if(v<mn)mn=v;if(v>mx)mx=v;}
+    ctx.moveTo(x+0.5,haut/2-mx*haut*0.46); ctx.lineTo(x+0.5,haut/2-mn*haut*0.46+0.5);
+  }
+  ctx.stroke();
+}
+function referenceEnv(p){
+  if(reglages.reference==="propre") return p.envMax||1;
+  return Math.max(prises.A.envMax||0,prises.B.envMax||0)||1;
+}
+function dessinerEnv(p){
+  const {ctx,l,h}=preparerCanvas($("#cv-env-"+p.id));
+  const haut=h-16; ctx.clearRect(0,0,l,h); axeTemps(ctx,p,l,h);
+  const ref=referenceEnv(p);
+  ctx.strokeStyle="#e7ddc8"; ctx.fillStyle="#6b7a83"; ctx.font="11px sans-serif";
+  for(const db of [0,-10,-20,-40]){
+    const y=haut-Math.pow(10,db/20)*haut*0.92;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(l,y);ctx.stroke();
+    ctx.fillText(db+" dB",4,y-2);
+  }
+  ctx.strokeStyle=p.couleur; ctx.lineWidth=1.6; ctx.beginPath();
+  let premier=true;
+  for(let i=0;i<p.env.length;i++){
+    const t=i*p.envPas; if(t<p.vue.t0||t>p.vue.t1) continue;
+    const x=xDe(p,t,l), y=haut-Math.min(1,p.env[i]/ref)*haut*0.92;
+    if(premier){ctx.moveTo(x,y);premier=false;} else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+const PALETTE_SPEC=(()=>{ /* 256 couleurs précalculées : bleu nuit -> or -> crème */
+  const stops=[[23,54,74],[41,90,110],[180,135,75],[247,242,231]], pal=[];
+  for(let k=0;k<256;k++){
+    const x=k/255*3, i=Math.min(2,Math.floor(x)), f=x-i;
+    pal.push(stops[i].map((a,j)=>Math.round(a+(stops[i+1][j]-a)*f)));
+  }
+  return pal;
+})();
+function dessinerSpec(p){
+  const cv=$("#cv-spec-"+p.id); const {ctx,l,h}=preparerCanvas(cv);
+  const haut=h-16; ctx.clearRect(0,0,l,h);
+  if(!p.spec){axeTemps(ctx,p,l,h);return;}
+  const s=p.spec, fMin=reglages.echelle==="log"?50:0, fMax=8000;
+  const img=ctx.createImageData(Math.max(1,Math.floor(l)),Math.max(1,Math.floor(haut)));
+  /* Échelle en dB, plancher -70 dB sous le maximum de la prise. */
+  for(let y=0;y<img.height;y++){
+    const frac=1-y/img.height;
+    const freq=reglages.echelle==="log"?fMin*Math.pow(fMax/fMin,frac):fMax*frac;
+    const bin=borne(Math.round(freq/p.sr*s.N),0,s.bins-1);
+    for(let x=0;x<img.width;x++){
+      const t=tDe(p,x,l);
+      const frame=borne(Math.floor(t/s.pasTemps),0,s.frames-1);
+      const m=s.mag[frame*s.bins+bin]/s.max;
+      const db=20*Math.log10(m+1e-9);
+      const v=borne((db+70)/70,0,1);
+      const o=(y*img.width+x)*4;
+      const c=PALETTE_SPEC[Math.round(Math.pow(v,1.4)*255)];
+      img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=255;
+    }
+  }
+  const tmp=document.createElement("canvas"); tmp.width=img.width; tmp.height=img.height;
+  tmp.getContext("2d").putImageData(img,0,0);
+  ctx.drawImage(tmp,0,0,l,haut);
+  ctx.fillStyle="rgba(255,253,247,.9)"; ctx.font="11px sans-serif";
+  const freqs=reglages.echelle==="log"?[100,500,1000,2000,4000,8000]:[0,2000,4000,6000,8000];
+  for(const f of freqs){
+    const frac=reglages.echelle==="log"?Math.log(f/fMin)/Math.log(fMax/fMin):f/fMax;
+    ctx.fillText(f>=1000?(f/1000)+" kHz":f+" Hz",4,haut-frac*haut+11);
+  }
+  axeTemps(ctx,p,l,h);
+}
+function dessinerDessus(p){
+  for(const cle of ["onde","env","spec"]){
+    const cv=$("#ov-"+cle+"-"+p.id); if(!cv) continue;
+    const {ctx,l,h}=preparerCanvas(cv);
+    ctx.clearRect(0,0,l,h);
+    if(!p.mono) continue;
+    for(const r of p.reperes){
+      if(r.t<p.vue.t0||r.t>p.vue.t1) continue;
+      const x=xDe(p,r.t,l);
+      ctx.strokeStyle="#b4874b"; ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h-16);ctx.stroke();
+      ctx.fillStyle="#7a5a28"; ctx.font="11px sans-serif";
+      ctx.fillText(r.label,x+3,12);
+    }
+    if(p.curseur>=p.vue.t0&&p.curseur<=p.vue.t1){
+      const x=xDe(p,p.curseur,l);
+      ctx.strokeStyle="#c0392b"; ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h-16);ctx.stroke();
+    }
+  }
+}
+function majNotes(){
+  for(const id of ["A","B"]){
+    const p=prises[id];
+    $("#note-onde-"+id).textContent=p.mono?"amplitude numérique, non calibrée":"";
+    $("#note-env-"+id).textContent=p.mono?
+      `RMS ${reglages.fenetreEnv} ms · référence ${reglages.reference==="commune"?"commune A/B":"propre à "+id}`:"";
+    $("#note-spec-"+id).textContent=p.mono?
+      `FFT ${reglages.fft}, Hann, pas ${fmtMs(reglages.fft/4/p.sr)} · ${reglages.echelle==="log"?"log":"linéaire"}`:"";
+  }
+  $("#explication-reference").textContent=reglages.reference==="commune"
+    ?"Référence commune : la même échelle pour A et B, les niveaux sont comparables."
+    :"Référence propre à chacune : chaque enveloppe remplit le cadre ; on compare des formes, plus des niveaux.";
+  const sr=(prises.A.sr||prises.B.sr||48000);
+  $("#explication-fft").textContent=
+    `FFT ${reglages.fft} à ${sr} Hz : fenêtre de ${fmtMs(reglages.fft/sr)}, résolution fréquentielle d'environ ${Math.round(sr/reglages.fft)} Hz. Plus la fenêtre est longue, plus les fréquences sont précises et les instants étalés.`;
+}
+function majVue(p,syncCurseurs=true){
+  if(!p.mono) return;
+  p.vue.t0=borne(p.vue.t0,0,p.duree-0.005); p.vue.t1=borne(p.vue.t1,p.vue.t0+0.005,p.duree);
+  if(syncCurseurs){
+    $("#zone-debut-"+p.id).value=Math.round(p.vue.t0/p.duree*1000);
+    $("#zone-fin-"+p.id).value=Math.round(p.vue.t1/p.duree*1000);
+  }
+  $("#zone-debut-txt-"+p.id).textContent="("+fmtMs(p.vue.t0)+")";
+  $("#zone-fin-txt-"+p.id).textContent="("+fmtMs(p.vue.t1)+")";
+  dessiner(p); majPosition(p);
+}
+function majPosition(p){
+  $("#position-"+p.id).textContent=p.mono?
+    `curseur ${fmtMs(p.curseur)} · zone ${fmtMs(p.vue.t0)} – ${fmtMs(p.vue.t1)}`:"";
+}
+function zoomer(p,facteur,centre){
+  const span=(p.vue.t1-p.vue.t0)*facteur;
+  const frac=(centre-p.vue.t0)/(p.vue.t1-p.vue.t0);
+  p.vue.t0=centre-frac*span; p.vue.t1=p.vue.t0+span; majVue(p);
+}
+function agrandir(p,quoi){
+  /* Repère manuel d'abord, sinon estimation grossière par l'enveloppe,
+     présentée comme un simple cadrage de vue, pas comme une mesure. */
+  let centre=null;
+  const cherche=quoi==="attaque"?["apparition audible"]:["fin perçue"];
+  const r=p.reperes.find(r=>cherche.includes(r.label));
+  if(r) centre=r.t;
+  else if(p.env){
+    const seuil=p.envMax*0.1;
+    if(quoi==="attaque"){const i=p.env.findIndex(v=>v>seuil); centre=i>=0?i*p.envPas:0;}
+    else{let i=p.env.length-1;while(i>0&&p.env[i]<=seuil)i--;centre=i*p.envPas;}
+  }
+  const demi=0.25;
+  p.vue={t0:Math.max(0,(centre??0)-demi),t1:Math.min(p.duree,(centre??0)+demi)};
+  majVue(p);
+}
+
+/* ================= Interaction sur les graphiques ================= */
+function brancherCadre(p,cle){
+  const cv=$("#ov-"+cle+"-"+p.id);
+  const pointeurs=new Map(); let repereGlisse=null, distancePince=0;
+  cv.addEventListener("pointerdown",e=>{
+    if(!p.mono) return;
+    cv.setPointerCapture(e.pointerId);
+    const r=cv.getBoundingClientRect(), x=e.clientX-r.left;
+    pointeurs.set(e.pointerId,x);
+    if(pointeurs.size===2){
+      const [a,b]=[...pointeurs.values()]; distancePince=Math.abs(a-b); repereGlisse=null; return;
+    }
+    repereGlisse=p.reperes.find(rep=>Math.abs(xDe(p,rep.t,r.width)-x)<10)||null;
+    if(!repereGlisse){p.curseur=borne(tDe(p,x,r.width),0,p.duree);dessinerDessus(p);majPosition(p);}
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(!p.mono||!pointeurs.has(e.pointerId)) return;
+    const r=cv.getBoundingClientRect(), x=e.clientX-r.left;
+    pointeurs.set(e.pointerId,x);
+    if(pointeurs.size===2){
+      const [a,b]=[...pointeurs.values()], d=Math.abs(a-b);
+      if(distancePince>0&&d>0) zoomer(p,distancePince/d,tDe(p,(a+b)/2,r.width));
+      distancePince=d; return;
+    }
+    const t=borne(tDe(p,x,r.width),0,p.duree);
+    if(repereGlisse){repereGlisse.t=t;dessinerDessus(p);majReperes(p,true);}
+    else{p.curseur=t;dessinerDessus(p);majPosition(p);}
+  });
+  const fin=e=>{
+    pointeurs.delete(e.pointerId);
+    if(repereGlisse){p.reperes.sort((a,b)=>a.t-b.t);majReperes(p);sauver();}
+    repereGlisse=null;
+  };
+  cv.addEventListener("pointerup",fin); cv.addEventListener("pointercancel",fin);
+  cv.addEventListener("wheel",e=>{
+    if(!p.mono) return; e.preventDefault();
+    const r=cv.getBoundingClientRect();
+    zoomer(p,e.deltaY>0?1.25:0.8,tDe(p,e.clientX-r.left,r.width));
+  },{passive:false});
+}
+/* ================= Lecture, sans normalisation ================= */
+function lire(p,debut,fin){
+  if(!p.buffer) return;
+  arreterLecture(p);
+  const ctx=audio();
+  const src=ctx.createBufferSource(); src.buffer=p.buffer;
+  src.connect(ctx.destination); /* aucun gain ajouté, aucune normalisation */
+  p.lecture=src; p.lectureDepart=debut; p.lectureFin=fin; p.lectureDebut=ctx.currentTime;
+  $("#btn-lire-"+p.id).textContent="Pause";
+  src.onended=()=>{if(p.lecture===src){p.lecture=null;$("#btn-lire-"+p.id).textContent="Écouter";
+    cancelAnimationFrame(p.raf);dessinerDessus(p);majPosition(p);}};
+  src.start(0,debut,Math.max(0.01,fin-debut));
+  const suivre=()=>{
+    if(!p.lecture) return;
+    p.curseur=Math.min(fin,p.lectureDepart+(ctx.currentTime-p.lectureDebut));
+    dessinerDessus(p); majPosition(p);
+    p.raf=requestAnimationFrame(suivre);
+  };
+  suivre();
+}
+function arreterLecture(p){
+  if(p.lecture){const s=p.lecture;p.lecture=null;try{s.onended=null;s.stop();}catch(e){}}
+  cancelAnimationFrame(p.raf);
+  const b=$("#btn-lire-"+p.id); if(b)b.textContent="Écouter";
+}
+
+/* ================= Repères ================= */
+function majReperes(p,leger=false){
+  const hote=$("#reperes-"+p.id); hote.innerHTML="";
+  if(!p.reperes.length){
+    hote.innerHTML='<p class="petit">Aucun repère. Placez le curseur sur un graphique, puis « Poser un repère au curseur ».</p>';
+  }
+  for(const r of p.reperes){
+    const d=document.createElement("div"); d.className="repere";
+    d.innerHTML=`
+      <span class="pastille" style="background:#b4874b"></span>
+      <select aria-label="Nom du repère">${LIBELLES.map(l=>`<option ${l===r.label?"selected":""}>${l}</option>`).join("")}</select>
+      <input type="number" min="0" step="1" value="${Math.round(r.t*1000)}" aria-label="Position du repère en millisecondes"> ms
+      <button type="button" class="secondaire" data-act="aller">Curseur ici</button>
+      <button type="button" class="secondaire" data-act="aligner">Aligner la vue</button>
+      <button type="button" class="secondaire" data-act="supprimer">Supprimer</button>`;
+    d.querySelector("select").addEventListener("change",e=>{r.label=e.target.value;dessinerDessus(p);majIntervalleChoix();sauver();});
+    d.querySelector("input").addEventListener("change",e=>{
+      r.t=borne(Number(e.target.value)/1000||0,0,p.duree||Number(e.target.value)/1000);
+      p.reperes.sort((a,b)=>a.t-b.t); majReperes(p); sauver();
+    });
+    d.querySelector('[data-act="aller"]').addEventListener("click",()=>{p.curseur=r.t;dessinerDessus(p);majPosition(p);});
+    d.querySelector('[data-act="aligner"]').addEventListener("click",()=>{
+      const span=p.vue.t1-p.vue.t0||p.duree;
+      p.vue={t0:r.t-span*0.1,t1:r.t+span*0.9}; majVue(p);
+      /* Alignement visuel seulement : ni étirement, ni normalisation. */
+    });
+    d.querySelector('[data-act="supprimer"]').addEventListener("click",()=>{
+      p.reperes=p.reperes.filter(x=>x!==r); majReperes(p); sauver();
+    });
+    hote.appendChild(d);
+  }
+  if(!leger){dessinerDessus(p);majIntervalleChoix();}
+}
+function tousReperes(){
+  const liste=[];
+  for(const id of ["A","B"]) for(const r of prises[id].reperes)
+    liste.push({cle:id+":"+r.id,texte:`${prises[id].nom} — ${r.label} (${fmtMs(r.t)})`,t:r.t,prise:id,label:r.label});
+  return liste;
+}
+function majIntervalleChoix(){
+  const liste=tousReperes();
+  for(const selId of ["intervalle-1","intervalle-2"]){
+    const sel=$("#"+selId), avant=sel.value;
+    sel.innerHTML=liste.map(r=>`<option value="${r.cle}">${r.texte}</option>`).join("");
+    if(liste.some(r=>r.cle===avant)) sel.value=avant;
+  }
+  if(liste.length>1 && $("#intervalle-1").value===$("#intervalle-2").value)
+    $("#intervalle-2").selectedIndex=1;
+  majIntervalle();
+}
+function majIntervalle(){
+  const liste=tousReperes();
+  const a=liste.find(r=>r.cle===$("#intervalle-1").value);
+  const b=liste.find(r=>r.cle===$("#intervalle-2").value);
+  const el=$("#intervalle-resultat");
+  if(!a||!b||a===b){el.textContent="Posez des repères sur les prises pour mesurer un intervalle.";return;}
+  el.textContent=`Entre « ${a.label} » (${prises[a.prise].nom}, ${fmtMs(a.t)}) et « ${b.label} » (${prises[b.prise].nom}, ${fmtMs(b.t)}) : ${fmtMs(Math.abs(b.t-a.t))}. Intervalle de vos repères, rien de plus.`;
+}
+
+/* ================= Conservation locale et export ================= */
+const CLE="trex-v1";
+function etatExportable(){
+  return {format:"TrEX",version:1,exporteLe:new Date().toISOString(),reglages,
+    comparaison:$("#obs-comparaison").value,
+    prises:Object.fromEntries(["A","B"].map(id=>[id,{
+      nom:prises[id].nom,obs:prises[id].obs,
+      reperes:prises[id].reperes.map(r=>({t:r.t,label:r.label}))}]))};
+}
+function sauver(){
+  try{localStorage.setItem(CLE,JSON.stringify(etatExportable()));}catch(e){}
+}
+function appliquerEtat(etat){
+  if(!etat||etat.format!=="TrEX") throw new Error("format");
+  Object.assign(reglages,etat.reglages||{});
+  $("#reg-reference").value=reglages.reference;
+  $("#reg-fenetre-env").value=String(reglages.fenetreEnv);
+  $("#reg-fft").value=String(reglages.fft);
+  $("#reg-echelle").value=reglages.echelle;
+  $("#obs-comparaison").value=etat.comparaison||"";
+  for(const id of ["A","B"]){
+    const src=(etat.prises||{})[id]||{}, p=prises[id];
+    if(src.nom){p.nom=src.nom;$("#nom-"+id).value=src.nom;}
+    p.obs=src.obs||""; $("#obs-"+id).value=p.obs;
+    p.reperes=(src.reperes||[]).map(r=>({id:compteurRepere++,t:Number(r.t)||0,label:LIBELLES.includes(r.label)?r.label:"libre"}));
+    if(p.mono){calculerEnveloppe(p);calculerSpectrogramme(p);majVue(p);}
+    majReperes(p);
+  }
+  majNotes(); majIntervalleChoix();
+}
+function brancherConservation(){
+  $("#obs-comparaison").addEventListener("input",sauver);
+  $("#intervalle-1").addEventListener("change",majIntervalle);
+  $("#intervalle-2").addEventListener("change",majIntervalle);
+  $("#btn-export").addEventListener("click",()=>{
+    const blob=new Blob([JSON.stringify(etatExportable(),null,2)],{type:"application/json"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="trex-reperes-observations.json"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    $("#message-conservation").textContent="Export téléchargé : repères, observations, réglages et noms. Pas l'audio.";
+  });
+  $("#fichier-import").addEventListener("change",async e=>{
+    const f=e.target.files[0]; e.target.value=""; if(!f)return;
+    try{appliquerEtat(JSON.parse(await f.text()));sauver();
+      $("#message-conservation").textContent="Export réimporté. Rechargez les prises audio pour retrouver les graphiques.";}
+    catch(err){$("#message-conservation").textContent="Ce fichier n'est pas un export TrEX lisible.";}
+  });
+  $("#btn-oublier").addEventListener("click",()=>{
+    try{localStorage.removeItem(CLE);}catch(e){}
+    $("#message-conservation").textContent="Repères, observations et réglages oubliés dans ce navigateur. L'écran actuel n'est pas effacé.";
+  });
+}
+function brancherReglages(){
+  $("#reg-reference").addEventListener("change",e=>{reglages.reference=e.target.value;
+    for(const id of ["A","B"]) if(prises[id].mono) dessinerEnv(prises[id]); majNotes(); sauver();});
+  $("#reg-fenetre-env").addEventListener("change",e=>{reglages.fenetreEnv=Number(e.target.value);
+    for(const id of ["A","B"]){calculerEnveloppe(prises[id]);if(prises[id].mono)dessinerEnv(prises[id]);} majNotes(); sauver();});
+  $("#reg-fft").addEventListener("change",e=>{reglages.fft=Number(e.target.value);
+    for(const id of ["A","B"]){calculerSpectrogramme(prises[id]);if(prises[id].mono)dessinerSpec(prises[id]);} majNotes(); sauver();});
+  $("#reg-echelle").addEventListener("change",e=>{reglages.echelle=e.target.value;
+    for(const id of ["A","B"]) if(prises[id].mono) dessinerSpec(prises[id]); majNotes(); sauver();});
+}
+
+/* ================= Démarrage ================= */
+construirePrises(); brancherReglages(); brancherConservation();
+try{
+  const garde=localStorage.getItem(CLE);
+  if(garde) appliquerEtat(JSON.parse(garde));
+}catch(e){}
+majNotes(); majIntervalleChoix();
+let redim;
+window.addEventListener("resize",()=>{clearTimeout(redim);
+  redim=setTimeout(()=>{for(const id of ["A","B"]) if(prises[id].mono) dessiner(prises[id]);},150);});
+</script>
+</body>
+</html>
