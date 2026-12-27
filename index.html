@@ -104,6 +104,12 @@
   .hauteur-prise.visible{display:flex}
   .hauteur-prise .lumiere{width:18px;height:18px;margin:0}
   details.bloc-replie>summary{font-size:19px}
+  .aide-entete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .aide-entete h2{margin:0}
+  .aide-langue{display:flex;gap:6px}
+  .aide-langue button{padding:5px 12px;min-height:34px;font-size:14px;border-radius:999px}
+  .aide-langue button[aria-pressed="true"]{background:var(--bleu);color:#fff;border-color:var(--bleu)}
+
   details.voir-aussi>summary{font-size:15px}
 </style>
 </head>
@@ -209,7 +215,14 @@
 </details></section>
 
 <section class="carte" aria-label="Aide">
-  <h2>Aide</h2>
+  <div class="aide-entete">
+    <h2 id="aide-titre">Aide</h2>
+    <div class="aide-langue" role="group" aria-label="Langue de l'aide / Help language">
+      <button type="button" id="aide-lang-fr" class="secondaire" aria-pressed="true">FR</button>
+      <button type="button" id="aide-lang-en" class="secondaire" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div id="aide-fr" lang="fr">
   <details>
     <summary>Un premier usage</summary>
     <ol>
@@ -280,6 +293,105 @@
     bruités. Après le chargement d'une prise, une lumière près de ses informations donne
     le même contrôle sur la hauteur médiane du son installé.</p>
   </details>
+  <details>
+    <summary>À propos, remerciements et crédits</summary>
+    <p><b>TrEX — Transitoires Explorer</b><br>
+    Conception et réalisation : <b>Nicolas Berbain</b>, enseignant flûtiste.<br>
+    Version 0.1 – 2026</p>
+    <p>Merci aux premiers testeurs pour leur temps et leurs retours.</p>
+    <p><b>Outil pédagogique librement accessible et gratuit, en phase de test.</b>
+    Tout est traité localement, dans le navigateur : rien n'est envoyé, aucun compteur.</p>
+    <p>© 2026 Nicolas Berbain – Tous droits réservés sur les éléments originaux de cette création.</p>
+    <p>La diffusion gratuite de cet outil est autorisée, à condition de conserver cette attribution
+    et les présentes mentions. Cette autorisation ne vaut pas cession des droits d'auteur et
+    n'autorise pas la vente de l'outil ni la suppression de sa signature.</p>
+  </details>
+  </div>
+  <div id="aide-en" lang="en" hidden>
+  <details>
+    <summary>A first use</summary>
+    <ol>
+      <li>Choose a comfortable note and state an intention, for example
+      “a soft attack, but immediately present”.</li>
+      <li>Record two takes with the same phone, in the same room, without changing
+      the distance or the orientation of the microphone. Leave silence before and after.</li>
+      <li>Listen to A, then B, before looking at the graphs; note what seems different.
+      The “Masquer les graphiques” (Hide the graphs) button, under each take, helps you
+      listen first, without your eyes; show them again afterwards in order to look.</li>
+      <li>Enlarge the two attacks, then the two releases. Place markers,
+      move them, observe the differences.</li>
+      <li>Record a few more takes: does the difference you heard and observed come back?</li>
+    </ol>
+    <p class="petit">This is a teaching exploration, not a validated experimental protocol.
+    A single A/B pair does not allow a difference to be attributed to one particular gesture.</p>
+  </details>
+  <details>
+    <summary>What the three views show — and their cautions</summary>
+    <p><b>Waveform.</b> It locates events and is used to place markers.
+    A digital amplitude is not a calibrated sound pressure.</p>
+    <p><b>Relative envelope.</b> It shows the rise and fall of the level.
+    The analysis window and the level reference influence the curve: they are
+    shown above the graphs. Common reference: A and B are comparable in level.
+    A reference of its own for each: each curve fills the frame, and you compare shapes,
+    no longer levels.</p>
+    <p><b>Spectrogram.</b> It shows frequency components appearing and disappearing.
+    The time–frequency trade-off is explicit: a long FFT specifies frequencies precisely
+    but spreads instants out, a short FFT does the reverse. An edge on a graph
+    is not an exact physical instant.</p>
+    <p class="petit">The axes are in real milliseconds and seconds. Aligning the view on
+    a marker only shifts the visual origin: the sound is neither stretched nor normalised.
+    A/B listening applies no hidden gain normalisation.</p>
+  </details>
+  <details>
+    <summary>Markers, measurements, limits</summary>
+    <p>The boundaries of the attack and of the release are not universal givens.
+    Mark what you hear: audible appearance, change of regime, perceived end.
+    The interval shown is that of your two markers, with their names.</p>
+    <p>TrEX does not allow you to deduce the position of the tongue, the embouchure gesture,
+    relaxation, or the delay between intention and sound production. It does not say
+    which take is the best. Automatic thresholds and rise times remain
+    candidate indicators, to be examined with an acoustics specialist.</p>
+  </details>
+  <details>
+    <summary>Phone, microphone, privacy</summary>
+    <p>Recording with the microphone requires a page opened over HTTPS (or locally on the computer)
+    and your explicit permission. An HTML file downloaded onto the phone does not by itself
+    guarantee access to the microphone: in that case, record with the phone’s voice-recorder
+    app, then import the file here.</p>
+    <p>TrEX asks the browser to turn off automatic gain, noise reduction and
+    echo cancellation, but the phone may not honour that request: the state
+    actually obtained is shown under each take when the browser reveals it.
+    Saturation, background noise and the room’s reverberation are part of the recording.</p>
+    <p>Everything is processed locally: recordings, names and annotations do not leave
+    the device. No counter, no remote analysis. What is stored in the
+    browser is described above, in the “Conserver et reprendre” (Keep and resume) section.</p>
+  </details>
+  <details>
+    <summary>The safeguard tuner, three lights</summary>
+    <p>In the small box that stays visible on the right edge of the screen while you scroll, three vertical lights check the pitch while you play: at the top,
+    <b>red</b> if it is sharp, in the middle <b>green</b> if it is in tune within a tolerant margin
+    (about ±15 cents), at the bottom <b>dark khaki green</b> if it is flat. The reference pitch
+    can be set from 415 to 466 Hz and is stored in this browser. The box can be moved freely, by finger or mouse, so that it covers neither the graphs nor the buttons; its place is stored in this browser.</p>
+    <p>This is not a tuner: no needle, no figures, just a safeguard so that exploring does not mean
+    playing completely out of tune. Pitch is estimated locally, from the microphone,
+    by autocorrelation; it may hesitate on attacks and on very short or
+    noisy sounds. After a take is loaded, a light near its information gives
+    the same check on the median pitch of the settled sound.</p>
+  </details>
+  <details>
+    <summary>About, acknowledgements and credits</summary>
+    <p><b>TrEX — Transitoires Explorer</b><br>
+    Designed and developed by <b>Nicolas Berbain</b>, flute teacher.<br>
+    Version 0.1 – 2026</p>
+    <p>Many thanks to the first testers for their time and feedback.</p>
+    <p><b>A free educational tool, freely available to all, currently in a testing phase.</b>
+    Everything is processed locally, in the browser: nothing is sent, no counter.</p>
+    <p>© 2026 Nicolas Berbain – All rights reserved for the original elements of this work.</p>
+    <p>Free distribution of this tool is permitted provided this attribution and these notices
+    are retained. This permission does not transfer copyright and does not permit selling
+    the tool or removing its signature.</p>
+  </details>
+  </div>
 </section>
 </main>
 <footer>TrEX — prototype d'exploration. L'oreille d'abord, le graphique ensuite.</footer>
@@ -1136,7 +1248,29 @@ function brancherDeplacementAccordeur(){
     if(boite.style.left) placer(parseFloat(boite.style.left),parseFloat(boite.style.top));
   });
 }
-construirePrises(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur();
+
+/* ================= Aide bilingue FR/EN ================= */
+function brancherAideLangue(){
+  const CLE_LANG="trex-v2-aide-langue";
+  const btnFr=$("#aide-lang-fr"), btnEn=$("#aide-lang-en");
+  const blocFr=$("#aide-fr"), blocEn=$("#aide-en"), titre=$("#aide-titre");
+  if(!btnFr||!btnEn||!blocFr||!blocEn) return;
+  function appliquer(lang){
+    const en=lang==="en";
+    blocFr.hidden=en; blocEn.hidden=!en;
+    btnFr.setAttribute("aria-pressed",String(!en));
+    btnEn.setAttribute("aria-pressed",String(en));
+    if(titre) titre.textContent=en?"Help":"Aide";
+    try{localStorage.setItem(CLE_LANG,en?"en":"fr");}catch(e){}
+  }
+  btnFr.addEventListener("click",()=>appliquer("fr"));
+  btnEn.addEventListener("click",()=>appliquer("en"));
+  let garde="fr";
+  try{garde=localStorage.getItem(CLE_LANG)||"fr";}catch(e){}
+  appliquer(garde==="en"?"en":"fr");
+}
+
+construirePrises(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur(); brancherAideLangue();
 try{
   const garde=localStorage.getItem(CLE);
   if(garde) appliquerEtat(JSON.parse(garde));
