@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TrEX — Transitoires Explorer</title>
 <!--
-  TrEX — Transitoires Explorer. Prototype v1, 25 décembre 2026.
+  TrEX — Transitoires Explorer. Brouillon v2, 27 décembre 2026 (interface réordonnée, accordeur garde-fou à trois lumières).
   Un seul fichier autonome : aucune bibliothèque, aucune police, aucune image externe.
   Tout le traitement audio est local, dans le navigateur. Rien n'est envoyé.
   Écoute d'abord, graphiques ensuite. Aucun score, aucun jugement automatique.
@@ -71,6 +71,35 @@
   .grille-reglages label{display:flex;flex-direction:column;gap:4px;font-size:14px}
   footer{text-align:center;color:var(--doux);font-size:13px;padding:0 16px 30px}
   .cache{display:none!important}
+  .intention{width:100%;margin:6px 0}
+  /* Accordeur garde-fou : boîtier flottant toujours visible, lumières verticales
+     (rouge trop haut en haut, verte juste au milieu, kaki trop bas en bas). */
+  .accordeur{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:60;
+    width:92px;padding:10px 9px;border:1px solid var(--bord);border-radius:12px;
+    background:rgba(255,253,247,.68);box-shadow:0 4px 18px rgba(23,54,74,.12);backdrop-filter:blur(2px);
+    display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  .accordeur-titre{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--bleu2);text-align:center;font-weight:600}
+  .lumieres{display:flex;flex-direction:column;gap:8px}
+  .lumiere-bloc{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--doux);line-height:1.15}
+  .lumiere{width:24px;height:24px;flex:0 0 auto;border-radius:50%;opacity:.18;
+    border:1px solid rgba(34,48,58,.25);transition:opacity .12s,box-shadow .12s}
+  .lumiere.haut{background:#c0392b}.lumiere.juste{background:#2e9e4f}.lumiere.bas{background:#4b5320}
+  .lumiere.allumee{opacity:1}
+  .lumiere.haut.allumee{box-shadow:0 0 16px 4px rgba(192,57,43,.55)}
+  .lumiere.juste.allumee{box-shadow:0 0 16px 4px rgba(46,158,79,.55)}
+  .lumiere.bas.allumee{box-shadow:0 0 16px 4px rgba(75,83,32,.6)}
+  .accordeur-note{font-family:Georgia,serif;font-size:15px;color:var(--bleu2);
+    text-align:center;min-height:19px;line-height:1.2}
+  .accordeur #btn-accordeur{padding:7px 6px;min-height:38px;font-size:12.5px;line-height:1.25}
+  .diapason{display:flex;gap:4px;align-items:center;justify-content:center;font-size:11.5px;color:var(--doux)}
+  .diapason input{width:52px;font:inherit;border:1px solid var(--bord);border-radius:7px;
+    padding:5px 4px;min-height:34px;background:#fff;color:var(--encre)}
+  .hauteur-prise{display:none;align-items:center;gap:7px;font-size:13.5px;color:var(--bleu2);margin:2px 0 6px}
+  .hauteur-prise.visible{display:flex}
+  .hauteur-prise .lumiere{width:18px;height:18px;margin:0}
+  details.bloc-replie>summary{font-size:19px}
+  details.voir-aussi>summary{font-size:15px}
 </style>
 </head>
 <body>
@@ -81,17 +110,50 @@
 </header>
 <main>
 
-<section class="carte" aria-label="Démarche">
+<section class="carte" aria-label="Intention et accordeur de contrôle">
   <h2>Écouter d'abord</h2>
   <p>Deux prises courtes de notes isolées, A et B. Écoutez-les avant de regarder les
   graphiques, notez ce qui semble différent, puis agrandissez l'attaque et l'extinction.
   TrEX ne donne ni score, ni verdict : il rend l'écoute inspectable.</p>
+  <label for="intention">Mon intention pour ces deux prises</label>
+  <input type="text" class="intention" id="intention" placeholder="Par exemple : une attaque douce, mais immédiatement présente…">
+  <div class="accordeur" aria-label="Accordeur de contrôle">
+    <div class="accordeur-titre">Justesse</div>
+    <div class="lumieres" role="status" aria-label="Contrôle de hauteur, de haut en bas : rouge trop haut, verte juste, vert kaki trop bas">
+      <div class="lumiere-bloc"><div class="lumiere haut" id="lum-haut"></div><span>trop haut</span></div>
+      <div class="lumiere-bloc"><div class="lumiere juste" id="lum-juste"></div><span>juste</span></div>
+      <div class="lumiere-bloc"><div class="lumiere bas" id="lum-bas"></div><span>trop bas</span></div>
+    </div>
+    <span class="accordeur-note" id="accordeur-note" aria-hidden="true"></span>
+    <button type="button" id="btn-accordeur" class="secondaire">Activer le micro</button>
+    <label class="diapason">Diapason
+      <input type="number" id="diapason" min="415" max="466" step="1" value="440" aria-label="Diapason de référence en hertz"> Hz
+    </label>
+  </div>
+  <p class="petit">Un garde-fou, pas un accordeur : trois lumières pour vérifier, du coin
+  de l'œil, que l'expérimentation ne fait pas jouer complètement faux. De haut en bas : rouge si c'est trop haut, verte au milieu si c'est juste dans une marge tolérante, vert kaki foncé en bas si c'est trop bas. Le boîtier reste apparent quand on défile.</p>
   <p class="petit">Même téléphone, même pièce, même distance au micro pour les deux essais.
   Gardez un peu de silence avant et après chaque son.</p>
 </section>
 
-<section class="carte" aria-label="Réglages d'affichage">
-  <h2>Réglages d'affichage</h2>
+<div id="prises"></div>
+
+<section class="carte" aria-label="Intervalle entre repères">
+  <h2>Intervalle entre deux repères</h2>
+  <p class="petit">Choisissez deux repères que vous avez posés. L'intervalle est celui de
+  <em>vos</em> repères, avec leurs noms — pas une « durée de l'attaque » objective.
+  Aucune durée plus courte n'est meilleure en soi.</p>
+  <div class="rangee">
+    <select id="intervalle-1" aria-label="Premier repère"></select>
+    <span>→</span>
+    <select id="intervalle-2" aria-label="Second repère"></select>
+  </div>
+  <p id="intervalle-resultat" class="infos">Posez des repères sur les prises pour mesurer un intervalle.</p>
+  <h3>Comparaison — vos observations</h3>
+  <textarea id="obs-comparaison" placeholder="Ce que j'entends de différent entre A et B, avant et après les graphiques…"></textarea>
+</section>
+
+<section class="carte"><details class="bloc-replie"><summary>Réglages d'affichage fins</summary>
   <div class="grille-reglages">
     <label>Référence de niveau de l'enveloppe
       <select id="reg-reference">
@@ -123,27 +185,9 @@
   </div>
   <p class="petit" id="explication-reference"></p>
   <p class="petit" id="explication-fft"></p>
-</section>
+</details></section>
 
-<div id="prises"></div>
-
-<section class="carte" aria-label="Intervalle entre repères">
-  <h2>Intervalle entre deux repères</h2>
-  <p class="petit">Choisissez deux repères que vous avez posés. L'intervalle est celui de
-  <em>vos</em> repères, avec leurs noms — pas une « durée de l'attaque » objective.
-  Aucune durée plus courte n'est meilleure en soi.</p>
-  <div class="rangee">
-    <select id="intervalle-1" aria-label="Premier repère"></select>
-    <span>→</span>
-    <select id="intervalle-2" aria-label="Second repère"></select>
-  </div>
-  <p id="intervalle-resultat" class="infos">Posez des repères sur les prises pour mesurer un intervalle.</p>
-  <h3>Comparaison — vos observations</h3>
-  <textarea id="obs-comparaison" placeholder="Ce que j'entends de différent entre A et B, avant et après les graphiques…"></textarea>
-</section>
-
-<section class="carte" aria-label="Conserver et reprendre">
-  <h2>Conserver et reprendre</h2>
+<section class="carte"><details class="bloc-replie"><summary>Conserver et reprendre</summary>
   <p class="petit">Dans ce navigateur (localStorage) : noms des prises, repères, observations
   et réglages d'affichage. <strong>Pas l'audio</strong> : les prises elles-mêmes disparaissent
   à la fermeture de la page, sauf si vous les avez enregistrées par ailleurs.
@@ -157,7 +201,7 @@
     <button id="btn-oublier" type="button" class="secondaire">Tout oublier dans ce navigateur</button>
   </div>
   <p id="message-conservation" class="infos"></p>
-</section>
+</details></section>
 
 <section class="carte" aria-label="Aide">
   <h2>Aide</h2>
@@ -168,7 +212,9 @@
       « une attaque douce, mais immédiatement présente ».</li>
       <li>Enregistrez deux essais avec le même téléphone, dans la même pièce, sans changer
       la distance ni l'orientation du micro. Gardez du silence avant et après.</li>
-      <li>Écoutez A puis B avant de regarder les graphiques ; notez ce qui semble différent.</li>
+      <li>Écoutez A puis B avant de regarder les graphiques ; notez ce qui semble différent.
+      Le bouton « Masquer les graphiques », sous chaque prise, aide à écouter d'abord,
+      sans les yeux ; réaffichez-les ensuite pour regarder.</li>
       <li>Agrandissez les deux attaques, puis les deux extinctions. Posez des repères,
       déplacez-les, observez les écarts.</li>
       <li>Refaites quelques essais : la différence entendue et observée se retrouve-t-elle ?</li>
@@ -217,6 +263,18 @@
     l'appareil. Aucun compteur, aucune analyse à distance. Ce qui est mémorisé dans le
     navigateur est décrit plus haut, section « Conserver et reprendre ».</p>
   </details>
+  <details>
+    <summary>L'accordeur garde-fou, trois lumières</summary>
+    <p>Dans le petit boîtier qui reste visible sur le bord droit de l'écran pendant que vous défilez, trois lumières verticales contrôlent la hauteur pendant que vous jouez : en haut,
+    <b>rouge</b> si c'est trop haut, au milieu <b>verte</b> si c'est juste dans une marge tolérante
+    (environ ±15 cents), en bas <b>vert kaki foncé</b> si c'est trop bas. Le diapason de référence
+    est réglable de 415 à 466 Hz et mémorisé dans ce navigateur.</p>
+    <p>Ce n'est pas un accordeur : ni aiguille, ni chiffres, juste un garde-fou pour ne pas
+    expérimenter en jouant complètement faux. La hauteur est estimée localement, au micro,
+    par autocorrélation ; elle peut hésiter sur les attaques, les sons très brefs ou
+    bruités. Après le chargement d'une prise, une lumière près de ses informations donne
+    le même contrôle sur la hauteur médiane du son installé.</p>
+  </details>
 </section>
 </main>
 <footer>TrEX — prototype d'exploration. L'oreille d'abord, le graphique ensuite.</footer>
@@ -230,7 +288,7 @@ let compteurRepere=1;
 const reglages={reference:"commune",fenetreEnv:5,fft:1024,echelle:"log"};
 function nouvellePrise(id,couleur){
   return {id,couleur,nom:"Prise "+id,buffer:null,mono:null,sr:0,duree:0,source:"",
-    vue:{t0:0,t1:0},curseur:0,reperes:[],obs:"",env:null,envMax:0,spec:null,
+    vue:{t0:0,t1:0},curseur:0,reperes:[],obs:"",env:null,envMax:0,spec:null,graphiquesVisibles:true,
     lecture:null,lectureDebut:0,lectureDepart:0,lectureFin:0,raf:0,enregistrement:null};
 }
 const prises={A:nouvellePrise("A","#17364a"),B:nouvellePrise("B","#7a4a2b")};
@@ -260,6 +318,7 @@ function construirePrises(){
         <input type="file" id="fichier-${id}" accept="audio/*,.wav,.mp3,.m4a,.ogg">
       </div>
       <p class="infos" id="infos-${id}">Aucune prise pour le moment.</p>
+      <p class="hauteur-prise" id="hauteur-${id}"><span class="lumiere" id="hauteur-lum-${id}"></span><span id="hauteur-txt-${id}"></span></p>
       <div class="rangee">
         <button type="button" id="btn-lire-${id}" disabled>Écouter</button>
         <button type="button" id="btn-zone-${id}" class="secondaire" disabled>Écouter la zone agrandie</button>
@@ -279,7 +338,14 @@ function construirePrises(){
         <label>Fin de la zone <span id="zone-fin-txt-${id}"></span>
           <input type="range" id="zone-fin-${id}" min="0" max="1000" value="1000" disabled></label>
       </div>
-      <div id="vues-${id}"></div>
+      <div class="rangee">
+        <button type="button" id="btn-graphiques-${id}" class="secondaire" aria-expanded="true" aria-controls="graphiques-${id}">Masquer les graphiques</button>
+        <span class="petit">Masquer pour écouter d'abord, sans les yeux ; réafficher pour regarder.</span>
+      </div>
+      <div id="graphiques-${id}">
+        <div id="vues-${id}"></div>
+        <details class="voir-aussi" id="voir-aussi-${id}"><summary>Voir aussi : forme d'onde et spectrogramme</summary><div id="vues-plus-${id}"></div></details>
+      </div>
       <div class="rangee">
         <button type="button" id="btn-repere-${id}" class="secondaire" disabled>Poser un repère au curseur</button>
         <span class="petit">Touchez un graphique pour placer le curseur, glissez un repère pour le déplacer, molette ou pincement pour zoomer.</span>
@@ -288,12 +354,12 @@ function construirePrises(){
       <h3>Observations — prise ${id}</h3>
       <textarea id="obs-${id}" placeholder="Ce que j'entends, ce que je vois, ce qui reste incertain…"></textarea>`;
     hote.appendChild(sec);
-    const vues=$("#vues-"+id);
-    for(const [cle,titre,classe] of [["onde","Forme d'onde","h-onde"],["env","Enveloppe relative","h-env"],["spec","Spectrogramme","h-spec"]]){
+    const vues=$("#vues-"+id), vuesPlus=$("#vues-plus-"+id);
+    for(const [cle,titre,classe] of [["env","Enveloppe relative","h-env"],["onde","Forme d'onde","h-onde"],["spec","Spectrogramme","h-spec"]]){
       const d=document.createElement("div"); d.className="vue";
       d.innerHTML=`<div class="vue-titre"><b>${titre}</b><span id="note-${cle}-${id}"></span></div>
         <div class="cadre ${classe}"><canvas id="cv-${cle}-${id}"></canvas><canvas class="dessus" id="ov-${cle}-${id}"></canvas></div>`;
-      vues.appendChild(d);
+      (cle==="env"?vues:vuesPlus).appendChild(d);
     }
     brancherPrise(p);
   }
@@ -329,6 +395,20 @@ function brancherPrise(p){
     p.reperes.sort((a,b)=>a.t-b.t); majReperes(p); sauver();
   });
   for(const cle of ["onde","env","spec"]) brancherCadre(p,cle);
+  $("#voir-aussi-"+id).addEventListener("toggle",e=>{if(e.target.open&&p.mono)dessiner(p);});
+  $("#btn-graphiques-"+id).addEventListener("click",()=>{
+    p.graphiquesVisibles=!p.graphiquesVisibles; majGraphiques(p); sauver();
+  });
+}
+/* Afficher/masquer les graphiques d'une prise : masquer pour écouter
+   d'abord, sans les yeux ; réafficher pour regarder. Au réaffichage,
+   redessiner : les canvas masqués n'ont pas de largeur. */
+function majGraphiques(p){
+  $("#graphiques-"+p.id).classList.toggle("cache",!p.graphiquesVisibles);
+  const btn=$("#btn-graphiques-"+p.id);
+  btn.textContent=p.graphiquesVisibles?"Masquer les graphiques":"Afficher les graphiques";
+  btn.setAttribute("aria-expanded",String(p.graphiquesVisibles));
+  if(p.graphiquesVisibles&&p.mono) dessiner(p);
 }
 function activer(p){
   for(const s of ["lire","zone","debut","vue","attaque","extinction","zoomplus","zoommoins","repere"])
@@ -345,6 +425,7 @@ async function importerFichier(p,fichier){
   }catch(e){ $("#infos-"+p.id).textContent="Impossible de décoder ce fichier audio dans ce navigateur. Essayez wav, mp3, m4a ou ogg."; }
 }
 async function basculerMicro(p){
+  arreterAccordeur();
   const btn=$("#btn-micro-"+p.id);
   if(p.enregistrement){ p.enregistrement.stop(); return; }
   if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
@@ -394,6 +475,7 @@ function recevoir(p,buffer,nom,source){
   let txt=`${fmtS(p.duree)} · ${p.sr} Hz · ${buffer.numberOfChannels} canal(aux) · ${source}.`;
   if(p.duree>30) txt+=" Prise longue : TrEX est pensé pour des notes isolées de quelques secondes, l'affichage peut ralentir.";
   $("#infos-"+p.id).textContent=txt;
+  p.hauteurMediane=hauteurMedianePrise(p); majHauteurPrise(p);
   majNotes(); sauver();
 }
 
@@ -761,10 +843,11 @@ function majIntervalle(){
 /* ================= Conservation locale et export ================= */
 const CLE="trex-v1";
 function etatExportable(){
-  return {format:"TrEX",version:1,exporteLe:new Date().toISOString(),reglages,
+  return {format:"TrEX",version:1,exporteLe:new Date().toISOString(),reglages,diapason,
+    intention:$("#intention").value,
     comparaison:$("#obs-comparaison").value,
     prises:Object.fromEntries(["A","B"].map(id=>[id,{
-      nom:prises[id].nom,obs:prises[id].obs,
+      nom:prises[id].nom,obs:prises[id].obs,graphiquesVisibles:prises[id].graphiquesVisibles,
       reperes:prises[id].reperes.map(r=>({t:r.t,label:r.label}))}]))};
 }
 function sauver(){
@@ -773,6 +856,10 @@ function sauver(){
 function appliquerEtat(etat){
   if(!etat||etat.format!=="TrEX") throw new Error("format");
   Object.assign(reglages,etat.reglages||{});
+  if(etat.diapason) diapason=borne(Number(etat.diapason)||440,415,466);
+  $("#diapason").value=diapason;
+  $("#intention").value=etat.intention||"";
+  for(const id of ["A","B"]) majHauteurPrise(prises[id]);
   $("#reg-reference").value=reglages.reference;
   $("#reg-fenetre-env").value=String(reglages.fenetreEnv);
   $("#reg-fft").value=String(reglages.fft);
@@ -783,7 +870,9 @@ function appliquerEtat(etat){
     if(src.nom){p.nom=src.nom;$("#nom-"+id).value=src.nom;}
     p.obs=src.obs||""; $("#obs-"+id).value=p.obs;
     p.reperes=(src.reperes||[]).map(r=>({id:compteurRepere++,t:Number(r.t)||0,label:LIBELLES.includes(r.label)?r.label:"libre"}));
+    p.graphiquesVisibles=src.graphiquesVisibles!==false;
     if(p.mono){calculerEnveloppe(p);calculerSpectrogramme(p);majVue(p);}
+    majGraphiques(p);
     majReperes(p);
   }
   majNotes(); majIntervalleChoix();
@@ -806,7 +895,7 @@ function brancherConservation(){
     catch(err){$("#message-conservation").textContent="Ce fichier n'est pas un export TrEX lisible.";}
   });
   $("#btn-oublier").addEventListener("click",()=>{
-    try{localStorage.removeItem(CLE);}catch(e){}
+    try{localStorage.removeItem(CLE);localStorage.removeItem("trex-v2-diapason");}catch(e){}
     $("#message-conservation").textContent="Repères, observations et réglages oubliés dans ce navigateur. L'écran actuel n'est pas effacé.";
   });
 }
@@ -821,8 +910,174 @@ function brancherReglages(){
     for(const id of ["A","B"]) if(prises[id].mono) dessinerSpec(prises[id]); majNotes(); sauver();});
 }
 
+
+/* ================= Accordeur garde-fou : trois lumières =================
+   Pas un accordeur : rouge trop haut, verte juste (marge tolérante,
+   environ ±15 cents), vert kaki foncé trop bas. Diapason réglable. */
+let diapason=440;
+try{diapason=borne(Number(localStorage.getItem("trex-v2-diapason"))||440,415,466);}catch(e){}
+const NOMS_NOTES=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+function noteDepuisFrequence(f){
+  if(!f||!isFinite(f)) return null;
+  const midiFloat=69+12*Math.log2(f/diapason);
+  const midi=Math.round(midiFloat);
+  return {nom:NOMS_NOTES[((midi%12)+12)%12]+(Math.floor(midi/12)-1),
+          cents:(midiFloat-midi)*100};
+}
+function etatLumiere(cents){
+  if(cents===null||cents===undefined||!isFinite(cents)) return null;
+  return cents>15?"haut":cents<-15?"bas":"juste";
+}
+/* Estimation de hauteur par autocorrélation (fonction de différence,
+   esprit YIN simplifié). Renvoie une fréquence en Hz ou null. */
+function estimerHauteur(echantillons,sr){
+  const n=echantillons.length;
+  let somme=0;
+  for(let i=0;i<n;i++) somme+=echantillons[i]*echantillons[i];
+  const rms=Math.sqrt(somme/n);
+  if(rms<0.01) return null;
+  const lagMin=Math.max(2,Math.floor(sr/2500)), lagMax=Math.min(n-2,Math.ceil(sr/140));
+  const diff=new Float32Array(lagMax+1);
+  for(let lag=1;lag<=lagMax;lag++){
+    let s=0;
+    for(let i=0;i<n-lag;i++){const d=echantillons[i]-echantillons[i+lag];s+=d*d;}
+    diff[lag]=s;
+  }
+  /* Normalisation cumulative moyenne (CMNDF de YIN). */
+  const cmndf=new Float32Array(lagMax+1); cmndf[0]=1;
+  let cumul=0;
+  for(let lag=1;lag<=lagMax;lag++){
+    cumul+=diff[lag];
+    cmndf[lag]=cumul>0?diff[lag]*lag/cumul:1;
+  }
+  let lagChoisi=-1;
+  for(let lag=lagMin;lag<=lagMax;lag++){
+    if(cmndf[lag]<0.15){
+      while(lag+1<=lagMax&&cmndf[lag+1]<cmndf[lag]) lag++;
+      lagChoisi=lag; break;
+    }
+  }
+  if(lagChoisi<0){
+    let meilleur=1;
+    for(let lag=lagMin;lag<=lagMax;lag++)
+      if(cmndf[lag]<meilleur){meilleur=cmndf[lag];lagChoisi=lag;}
+    if(meilleur>0.35) return null;
+  }
+  /* Interpolation parabolique autour du minimum. */
+  let lagFin=lagChoisi;
+  if(lagChoisi>1&&lagChoisi<lagMax){
+    const a=cmndf[lagChoisi-1],b=cmndf[lagChoisi],c=cmndf[lagChoisi+1];
+    const denom=a-2*b+c;
+    if(denom!==0) lagFin=lagChoisi+0.5*(a-c)/denom;
+  }
+  return sr/lagFin;
+}
+function majLumieres(etat){
+  for(const nom of ["haut","juste","bas"])
+    $("#lum-"+nom).classList.toggle("allumee",etat===nom);
+}
+let accordeur=null; /* {flux, analyseur, raf, dernier, frequences:[]} */
+function arreterAccordeur(){
+  if(!accordeur) return;
+  cancelAnimationFrame(accordeur.raf);
+  accordeur.flux.getTracks().forEach(t=>t.stop());
+  accordeur=null;
+  majLumieres(null); $("#accordeur-note").textContent="";
+  const b=$("#btn-accordeur"); if(b){b.textContent="Activer le micro";b.classList.remove("actif");}
+}
+async function basculerAccordeur(){
+  if(accordeur){arreterAccordeur();return;}
+  const btn=$("#btn-accordeur");
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $("#accordeur-note").textContent="micro indisponible ici";
+    return;
+  }
+  try{
+    const flux=await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ctx=audio();
+    const source=ctx.createMediaStreamSource(flux);
+    const analyseur=ctx.createAnalyser(); analyseur.fftSize=4096;
+    source.connect(analyseur);
+    accordeur={flux,analyseur,raf:0,dernier:0,frequences:[]};
+    btn.textContent="Couper le micro"; btn.classList.add("actif");
+    const tampon=new Float32Array(analyseur.fftSize);
+    const boucle=maintenant=>{
+      if(!accordeur) return;
+      accordeur.raf=requestAnimationFrame(boucle);
+      if(maintenant-accordeur.dernier<90) return;
+      accordeur.dernier=maintenant;
+      analyseur.getFloatTimeDomainData(tampon);
+      const f=estimerHauteur(tampon,ctx.sampleRate);
+      if(f){
+        accordeur.frequences.push(f);
+        if(accordeur.frequences.length>5) accordeur.frequences.shift();
+        const triees=[...accordeur.frequences].sort((a,b)=>a-b);
+        const note=noteDepuisFrequence(triees[Math.floor(triees.length/2)]);
+        majLumieres(etatLumiere(note.cents));
+        $("#accordeur-note").textContent=note.nom;
+      }else{
+        accordeur.frequences.length=0;
+        majLumieres(null); $("#accordeur-note").textContent="";
+      }
+    };
+    accordeur.raf=requestAnimationFrame(boucle);
+  }catch(e){
+    $("#accordeur-note").textContent="micro refusé";
+  }
+}
+function hauteurMedianePrise(p){
+  if(!p.mono) return null;
+  const fenetre=4096;
+  /* Au plus ~120 trames analysées, même sur une prise longue. */
+  const pas=Math.max(2048,Math.floor(Math.max(0,p.mono.length-fenetre)/120/2048)*2048||2048);
+  const frequences=[];
+  let rmsMax=0; const rmsTrames=[];
+  for(let debut=0;debut+fenetre<=p.mono.length;debut+=pas){
+    let s=0;
+    for(let i=0;i<fenetre;i++){const v=p.mono[debut+i];s+=v*v;}
+    const rms=Math.sqrt(s/fenetre); rmsTrames.push(rms);
+    if(rms>rmsMax)rmsMax=rms;
+  }
+  if(rmsMax<0.01) return null;
+  let k=0;
+  for(let debut=0;debut+fenetre<=p.mono.length;debut+=pas,k++){
+    if(rmsTrames[k]<Math.max(0.01,rmsMax*0.3)) continue; /* son installé, pas l'attaque ni le silence */
+    const f=estimerHauteur(p.mono.subarray(debut,debut+fenetre),p.sr);
+    if(f) frequences.push(f);
+  }
+  if(frequences.length<3) return null;
+  frequences.sort((a,b)=>a-b);
+  return frequences[Math.floor(frequences.length/2)];
+}
+function majHauteurPrise(p){
+  const bloc=$("#hauteur-"+p.id); if(!bloc) return;
+  const note=p.hauteurMediane?noteDepuisFrequence(p.hauteurMediane):null;
+  if(!note){bloc.classList.remove("visible");return;}
+  const etat=etatLumiere(note.cents);
+  const lum=$("#hauteur-lum-"+p.id);
+  lum.className="lumiere "+etat+" allumee";
+  $("#hauteur-txt-"+p.id).textContent=
+    "hauteur du son installé : "+note.nom+
+    (etat==="juste"?" — juste":etat==="haut"?" — plutôt haut":" — plutôt bas")+
+    " (diapason "+diapason+" Hz)";
+  bloc.classList.add("visible");
+}
+function brancherAccordeur(){
+  $("#diapason").value=diapason;
+  $("#btn-accordeur").addEventListener("click",basculerAccordeur);
+  $("#diapason").addEventListener("change",e=>{
+    diapason=borne(Math.round(Number(e.target.value)||440),415,466);
+    e.target.value=diapason;
+    try{localStorage.setItem("trex-v2-diapason",String(diapason));}catch(err){}
+    for(const id of ["A","B"]) majHauteurPrise(prises[id]);
+    sauver();
+  });
+  $("#intention").addEventListener("input",sauver);
+}
+
 /* ================= Démarrage ================= */
-construirePrises(); brancherReglages(); brancherConservation();
+construirePrises(); brancherReglages(); brancherConservation(); brancherAccordeur();
 try{
   const garde=localStorage.getItem(CLE);
   if(garde) appliquerEtat(JSON.parse(garde));
