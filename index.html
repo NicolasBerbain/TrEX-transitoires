@@ -277,6 +277,9 @@
     annulation d'écho, mais le téléphone peut ne pas respecter cette demande : l'état
     réellement obtenu est indiqué sous chaque prise quand le navigateur le révèle.
     Saturation, bruit de fond et réverbération de la pièce font partie de l'enregistrement.</p>
+    <p>Après l'enregistrement, la lecture sort par le haut-parleur du téléphone : TrEX
+    coupe le micro de l'accordeur avant de lire une prise. Si le son semble faible ou
+    sort par l'écouteur, coupez le micro de l'accordeur et réécoutez.</p>
     <p>Tout est traité localement : enregistrements, noms, annotations ne quittent pas
     l'appareil. Aucun compteur, aucune analyse à distance. Ce qui est mémorisé dans le
     navigateur est décrit plus haut, section « Conserver et reprendre ».</p>
@@ -362,6 +365,9 @@
     echo cancellation, but the phone may not honour that request: the state
     actually obtained is shown under each take when the browser reveals it.
     Saturation, background noise and the room’s reverberation are part of the recording.</p>
+    <p>After recording, playback comes out of the phone’s loudspeaker: TrEX turns the
+    safeguard tuner’s microphone off before playing a take. If the sound seems weak or
+    comes out of the earpiece, turn the tuner’s microphone off and listen again.</p>
     <p>Everything is processed locally: recordings, names and annotations do not leave
     the device. No counter, no remote analysis. What is stored in the
     browser is described above, in the “Conserver et reprendre” (Keep and resume) section.</p>
@@ -414,6 +420,16 @@ function audio(){
   if(!contexteAudio) contexteAudio=new (window.AudioContext||window.webkitAudioContext)();
   if(contexteAudio.state==="suspended") contexteAudio.resume();
   return contexteAudio;
+}
+/* Lecture sur le haut-parleur du téléphone : tant qu'un flux micro est
+   ouvert (enregistrement ou accordeur), iOS garde la session audio en
+   mode conversation et la lecture sort par l'écouteur, très faible.
+   On coupe donc tout micro avant de lire, on déclare une session de
+   lecture quand le navigateur le permet (navigator.audioSession), et
+   on repart d'un contexte audio neuf après un usage du micro. */
+let contexteApresMicro=false;
+function reglerSessionAudio(type){
+  try{ if(navigator.audioSession) navigator.audioSession.type=type; }catch(e){}
 }
 const fmtMs=t=>(t*1000).toFixed(t<0.1?1:0).replace(".",",")+" ms";
 const fmtS=t=>t.toFixed(2).replace(".",",")+" s";
@@ -550,6 +566,7 @@ async function basculerMicro(p){
     return;
   }
   try{
+    reglerSessionAudio("play-and-record");
     const flux=await navigator.mediaDevices.getUserMedia({audio:{
       echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const piste=flux.getAudioTracks()[0];
@@ -559,6 +576,7 @@ async function basculerMicro(p){
     rec.ondataavailable=e=>{if(e.data.size) morceaux.push(e.data);};
     rec.onstop=async()=>{
       flux.getTracks().forEach(t=>t.stop()); p.enregistrement=null;
+      contexteApresMicro=true; /* la lecture repartira d'un contexte neuf, sur le haut-parleur */
       btn.textContent="Enregistrer au micro"; btn.classList.remove("actif");
       try{
         const blob=new Blob(morceaux,{type:rec.mimeType});
@@ -873,10 +891,19 @@ function brancherCadre(p,cle){
   },{passive:false});
 }
 /* ================= Lecture, sans normalisation ================= */
-function lire(p,debut,fin){
+async function lire(p,debut,fin){
   if(!p.buffer) return;
   arreterLecture(p);
+  arreterAccordeur(); /* aucun micro ouvert pendant la lecture : sinon iOS sort par l'écouteur */
+  reglerSessionAudio("playback");
+  if(contexteApresMicro&&contexteAudio){
+    const ancien=contexteAudio; contexteAudio=null; contexteApresMicro=false;
+    try{ await ancien.close(); }catch(e){}
+  }
   const ctx=audio();
+  try{ await ctx.resume(); }catch(e){}
+  if(ctx.setSinkId){ try{ await ctx.setSinkId(""); }catch(e){} } /* sortie par défaut quand l'API existe */
+  if(p.lecture) return; /* une autre lecture a démarré entre-temps */
   const src=ctx.createBufferSource(); src.buffer=p.buffer;
   src.connect(ctx.destination); /* aucun gain ajouté, aucune normalisation */
   p.lecture=src; p.lectureDepart=debut; p.lectureFin=fin; p.lectureDebut=ctx.currentTime;
@@ -1098,7 +1125,7 @@ function arreterAccordeur(){
   if(!accordeur) return;
   cancelAnimationFrame(accordeur.raf);
   accordeur.flux.getTracks().forEach(t=>t.stop());
-  accordeur=null;
+  accordeur=null; contexteApresMicro=true;
   majLumieres(null); $("#accordeur-note").textContent="";
   const b=$("#btn-accordeur"); if(b){b.textContent="Activer le micro";b.classList.remove("actif");}
 }
@@ -1110,6 +1137,7 @@ async function basculerAccordeur(){
     return;
   }
   try{
+    reglerSessionAudio("play-and-record");
     const flux=await navigator.mediaDevices.getUserMedia({audio:{
       echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const ctx=audio();
