@@ -18,7 +18,7 @@
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--creme);color:var(--encre);
+  body{margin:0;overflow-x:hidden;background:var(--creme);color:var(--encre);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     font-size:16px;line-height:1.45}
   header{padding:22px 16px 8px;text-align:center}
@@ -26,7 +26,8 @@
     font-size:30px;margin:0;letter-spacing:.02em}
   .sous{font-family:Georgia,serif;font-style:italic;color:var(--bleu2);margin:4px 0 2px}
   .local{font-size:13px;color:var(--doux);margin:2px 0 0}
-  main{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+  main{width:100%;max-width:980px;margin:0 auto;padding:10px 12px 40px}
+  @media(max-width:480px){main{padding:8px 8px 32px}section.carte{padding:12px 10px}h1{font-size:25px}}
   section.carte{background:var(--papier);border:1px solid var(--bord);border-radius:12px;
     padding:14px;margin:14px 0}
   h2{font-family:Georgia,serif;color:var(--bleu);font-size:21px;margin:0 0 4px}
@@ -34,6 +35,9 @@
   p{margin:6px 0}
   .petit{font-size:13.5px;color:var(--doux)}
   .rangee{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+  .rangee>*{min-width:0;max-width:100%}
+  select{max-width:100%}
+  .rangee select{flex:1 1 130px}
   button,.bouton-fichier{appearance:none;border:1px solid var(--bleu);background:var(--bleu);
     color:#fff;border-radius:9px;padding:11px 14px;font-size:15px;cursor:pointer;
     min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
@@ -57,11 +61,11 @@
   .cadre canvas.dessus{position:absolute;inset:0;height:100%}
   .h-onde{height:110px}.h-env{height:90px}.h-spec{height:170px}
   @media(min-width:700px){.h-onde{height:130px}.h-env{height:105px}.h-spec{height:210px}}
-  .curseurs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+  .curseurs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:6px 0}
   .curseurs label{font-size:13px;color:var(--doux)}
   input[type=range]{width:100%;min-height:36px;accent-color:var(--bleu)}
   .repere{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--bord);padding:8px 0}
-  .repere input[type=number]{width:96px;font:inherit;border:1px solid var(--bord);border-radius:8px;padding:8px;min-height:44px}
+  .repere input[type=number]{width:96px;max-width:100%;flex:0 1 96px;font:inherit;border:1px solid var(--bord);border-radius:8px;padding:8px;min-height:44px}
   .repere button{padding:8px 10px;min-height:44px}
   .pastille{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px}
   details{margin:8px 0}
@@ -75,10 +79,10 @@
   /* Accordeur garde-fou : boîtier flottant toujours visible, lumières verticales
      (rouge trop haut en haut, verte juste au milieu, kaki trop bas en bas). */
   .accordeur{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:60;
-    width:92px;padding:10px 9px;border:1px solid var(--bord);border-radius:12px;
+    width:min(92px,30vw);padding:10px 9px;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--bord);border-radius:12px;
     background:rgba(255,253,247,.68);box-shadow:0 4px 18px rgba(23,54,74,.12);backdrop-filter:blur(2px);
     display:flex;flex-direction:column;align-items:stretch;gap:8px}
-  .accordeur-titre{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  .accordeur-titre{cursor:grab;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
     color:var(--bleu2);text-align:center;font-weight:600}
   .lumieres{display:flex;flex-direction:column;gap:8px}
   .lumiere-bloc{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--doux);line-height:1.15}
@@ -91,6 +95,7 @@
   .lumiere.bas.allumee{box-shadow:0 0 16px 4px rgba(75,83,32,.6)}
   .accordeur-note{font-family:Georgia,serif;font-size:15px;color:var(--bleu2);
     text-align:center;min-height:19px;line-height:1.2}
+  .accordeur.deplacement{cursor:grabbing;box-shadow:0 8px 26px rgba(23,54,74,.22)}
   .accordeur #btn-accordeur{padding:7px 6px;min-height:38px;font-size:12.5px;line-height:1.25}
   .diapason{display:flex;gap:4px;align-items:center;justify-content:center;font-size:11.5px;color:var(--doux)}
   .diapason input{width:52px;font:inherit;border:1px solid var(--bord);border-radius:7px;
@@ -117,7 +122,7 @@
   TrEX ne donne ni score, ni verdict : il rend l'écoute inspectable.</p>
   <label for="intention">Mon intention pour ces deux prises</label>
   <input type="text" class="intention" id="intention" placeholder="Par exemple : une attaque douce, mais immédiatement présente…">
-  <div class="accordeur" aria-label="Accordeur de contrôle">
+  <div class="accordeur" id="accordeur" aria-label="Accordeur de contrôle">
     <div class="accordeur-titre">Justesse</div>
     <div class="lumieres" role="status" aria-label="Contrôle de hauteur, de haut en bas : rouge trop haut, verte juste, vert kaki trop bas">
       <div class="lumiere-bloc"><div class="lumiere haut" id="lum-haut"></div><span>trop haut</span></div>
@@ -131,7 +136,7 @@
     </label>
   </div>
   <p class="petit">Un garde-fou, pas un accordeur : trois lumières pour vérifier, du coin
-  de l'œil, que l'expérimentation ne fait pas jouer complètement faux. De haut en bas : rouge si c'est trop haut, verte au milieu si c'est juste dans une marge tolérante, vert kaki foncé en bas si c'est trop bas. Le boîtier reste apparent quand on défile.</p>
+  de l'œil, que l'expérimentation ne fait pas jouer complètement faux. De haut en bas : rouge si c'est trop haut, verte au milieu si c'est juste dans une marge tolérante, vert kaki foncé en bas si c'est trop bas. Le boîtier reste apparent quand on défile, et se déplace à volonté au doigt ou à la souris : sa place est mémorisée.</p>
   <p class="petit">Même téléphone, même pièce, même distance au micro pour les deux essais.
   Gardez un peu de silence avant et après chaque son.</p>
 </section>
@@ -268,7 +273,7 @@
     <p>Dans le petit boîtier qui reste visible sur le bord droit de l'écran pendant que vous défilez, trois lumières verticales contrôlent la hauteur pendant que vous jouez : en haut,
     <b>rouge</b> si c'est trop haut, au milieu <b>verte</b> si c'est juste dans une marge tolérante
     (environ ±15 cents), en bas <b>vert kaki foncé</b> si c'est trop bas. Le diapason de référence
-    est réglable de 415 à 466 Hz et mémorisé dans ce navigateur.</p>
+    est réglable de 415 à 466 Hz et mémorisé dans ce navigateur. Le boîtier se déplace à volonté, au doigt ou à la souris, pour ne masquer ni les graphiques ni les boutons ; sa place est mémorisée dans ce navigateur.</p>
     <p>Ce n'est pas un accordeur : ni aiguille, ni chiffres, juste un garde-fou pour ne pas
     expérimenter en jouant complètement faux. La hauteur est estimée localement, au micro,
     par autocorrélation ; elle peut hésiter sur les attaques, les sons très brefs ou
@@ -1077,7 +1082,61 @@ function brancherAccordeur(){
 }
 
 /* ================= Démarrage ================= */
-construirePrises(); brancherReglages(); brancherConservation(); brancherAccordeur();
+
+/* Boîtier déplaçable à volonté : glisser depuis le titre, les lumières ou le fond,
+   jamais depuis le bouton micro ni le champ diapason. Position mémorisée. */
+function brancherDeplacementAccordeur(){
+  const boite=$("#accordeur"); if(!boite) return;
+  const CLE_POS="trex-v2-accordeur-pos";
+  function borner(x,y){
+    const r=boite.getBoundingClientRect();
+    return {x:borne(x,4,Math.max(4,innerWidth-r.width-4)),
+            y:borne(y,4,Math.max(4,innerHeight-r.height-4))};
+  }
+  function placer(x,y){
+    const p=borner(x,y);
+    boite.style.left=p.x+"px"; boite.style.top=p.y+"px";
+    boite.style.right="auto"; boite.style.transform="none";
+    return p;
+  }
+  try{
+    const garde=JSON.parse(localStorage.getItem(CLE_POS)||"null");
+    if(garde&&isFinite(garde.x)&&isFinite(garde.y)) placer(garde.x,garde.y);
+  }catch(e){}
+  let glisser=null;
+  boite.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button,input,label,select,textarea,a")) return;
+    const r=boite.getBoundingClientRect();
+    glisser={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,
+             x0:e.clientX,y0:e.clientY,actif:false};
+    boite.setPointerCapture(e.pointerId);
+  });
+  boite.addEventListener("pointermove",e=>{
+    if(!glisser||e.pointerId!==glisser.id) return;
+    if(!glisser.actif&&Math.hypot(e.clientX-glisser.x0,e.clientY-glisser.y0)<4) return;
+    glisser.actif=true; boite.classList.add("deplacement");
+    placer(e.clientX-glisser.dx,e.clientY-glisser.dy);
+    e.preventDefault();
+  });
+  function finir(e){
+    if(!glisser||e.pointerId!==glisser.id) return;
+    if(glisser.actif){
+      const r=boite.getBoundingClientRect();
+      try{localStorage.setItem(CLE_POS,JSON.stringify({x:r.left,y:r.top}));}catch(err){}
+    }
+    glisser=null; boite.classList.remove("deplacement");
+  }
+  boite.addEventListener("pointerup",finir);
+  boite.addEventListener("pointercancel",finir);
+  boite.querySelector(".accordeur-titre").addEventListener("dblclick",()=>{
+    boite.style.left="";boite.style.top="";boite.style.right="";boite.style.transform="";
+    try{localStorage.removeItem(CLE_POS);}catch(e){}
+  });
+  addEventListener("resize",()=>{
+    if(boite.style.left) placer(parseFloat(boite.style.left),parseFloat(boite.style.top));
+  });
+}
+construirePrises(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur();
 try{
   const garde=localStorage.getItem(CLE);
   if(garde) appliquerEtat(JSON.parse(garde));
