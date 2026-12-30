@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TrEX — Transitoires Explorer</title>
 <!--
-  TrEX — Transitoires Explorer. Version du 30 décembre 2026 (interface réordonnée du 27/12, accordeur garde-fou à trois lumières, atlas d'attaques de référence Iowa).
+  TrEX — Transitoires Explorer. Version du 30 décembre 2026 (interface réordonnée du 27/12, accordeur garde-fou à trois lumières, atlas d'attaques de référence Iowa, barre de lecture fixe en bas).
   Aucune bibliothèque, aucune police, aucune image externe. Les extraits de l'atlas sont des fichiers WAV voisins (dossier atlas/), chargés à la demande seulement.
   Tout le traitement audio est local, dans le navigateur. Rien n'est envoyé.
   Écoute d'abord, graphiques ensuite. Aucun score, aucun jugement automatique.
@@ -20,7 +20,9 @@
   html{-webkit-text-size-adjust:100%}
   body{margin:0;overflow-x:hidden;background:var(--creme);color:var(--encre);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    font-size:16px;line-height:1.45}
+    font-size:16px;line-height:1.45;
+    /* place réservée à la barre de lecture fixe : elle ne masque pas le bas de page */
+    padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
   header{padding:22px 16px 8px;text-align:center}
   h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;color:var(--bleu);
     font-size:30px;margin:0;letter-spacing:.02em}
@@ -111,6 +113,21 @@
   .aide-langue button[aria-pressed="true"]{background:var(--bleu);color:#fff;border-color:var(--bleu)}
 
   details.voir-aussi>summary{font-size:15px}
+  /* Barre de lecture fixe en bas : Écouter/Enregistrer A et B sous le pouce,
+     flûte en main, sans balayer l'écran. Translucide comme l'accordeur,
+     sous lui (z-index 55 contre 60), centrée et discrète sur grand écran,
+     pleine largeur utile sur téléphone. */
+  .barre-lecture{position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:55;
+    width:min(720px,calc(100% - 16px));padding:8px;
+    border:1px solid var(--bord);border-radius:14px;
+    background:rgba(255,253,247,.82);box-shadow:0 4px 18px rgba(23,54,74,.14);
+    backdrop-filter:blur(3px);
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .barre-lecture button{padding:8px 4px;min-height:48px;font-size:13.5px;line-height:1.2}
+  .barre-lecture button .pastille{margin-right:5px}
+  @media(max-width:480px){.barre-lecture button{font-size:12.5px;padding:7px 2px}}
+  @media print{.barre-lecture,.accordeur{display:none!important}body{padding-bottom:0}}
 </style>
 </head>
 <body>
@@ -320,6 +337,9 @@
     <p>Après l'enregistrement, la lecture sort par le haut-parleur du téléphone : TrEX
     coupe le micro de l'accordeur avant de lire une prise. Si le son semble faible ou
     sort par l'écouteur, coupez le micro de l'accordeur et réécoutez.</p>
+    <p>Sur téléphone, la barre fixe en bas de l'écran garde « Écouter A/B » et
+    « Enregistrer A/B » sous le pouce pendant le défilement, flûte en main, sans avoir
+    à revenir aux prises ; le bouton « Prises » y ramène d'un tap.</p>
     <p>Tout est traité localement : enregistrements, noms, annotations ne quittent pas
     l'appareil. Aucun compteur, aucune analyse à distance. Ce qui est mémorisé dans le
     navigateur est décrit plus haut, section « Conserver et reprendre ».</p>
@@ -432,6 +452,10 @@
     <p>After recording, playback comes out of the phone’s loudspeaker: TrEX turns the
     safeguard tuner’s microphone off before playing a take. If the sound seems weak or
     comes out of the earpiece, turn the tuner’s microphone off and listen again.</p>
+    <p>On a phone, the fixed bar at the bottom of the screen keeps “Écouter A/B”
+    (Listen A/B) and “Enregistrer A/B” (Record A/B) under your thumb while scrolling,
+    flute in hand, without going back to the takes; the “Prises” (Takes) button
+    returns there in one tap.</p>
     <p>Everything is processed locally: recordings, names and annotations do not leave
     the device. No counter, no remote analysis. What is stored in the
     browser is described above, in the “Conserver et reprendre” (Keep and resume) section.</p>
@@ -487,6 +511,14 @@
 </section>
 </main>
 <footer>TrEX — prototype d'exploration. L'oreille d'abord, le graphique ensuite.</footer>
+
+<nav class="barre-lecture" aria-label="Lecture et enregistrement des prises A et B">
+  <button type="button" id="barre-lire-A" class="secondaire" disabled><span class="pastille" style="background:#17364a"></span>Écouter A</button>
+  <button type="button" id="barre-lire-B" class="secondaire" disabled><span class="pastille" style="background:#7a4a2b"></span>Écouter B</button>
+  <button type="button" id="barre-micro-A" class="secondaire">Enregistrer A</button>
+  <button type="button" id="barre-micro-B" class="secondaire">Enregistrer B</button>
+  <button type="button" id="barre-prises" class="secondaire">Prises</button>
+</nav>
 
 <script>
 "use strict";
@@ -633,6 +665,7 @@ function activer(p){
   for(const s of ["lire","zone","debut","vue","attaque","extinction","zoomplus","zoommoins","repere"])
     $("#btn-"+s+"-"+p.id).disabled=false;
   $("#zone-debut-"+p.id).disabled=false; $("#zone-fin-"+p.id).disabled=false;
+  majBarreLecture();
 }
 
 /* ================= Acquisition ================= */
@@ -661,7 +694,7 @@ async function basculerMicro(p){
     p.enregistrement=rec;
     rec.ondataavailable=e=>{if(e.data.size) morceaux.push(e.data);};
     rec.onstop=async()=>{
-      flux.getTracks().forEach(t=>t.stop()); p.enregistrement=null;
+      flux.getTracks().forEach(t=>t.stop()); p.enregistrement=null; majBarreLecture();
       contexteApresMicro=true; /* la lecture repartira d'un contexte neuf, sur le haut-parleur */
       btn.textContent="Enregistrer au micro"; btn.classList.remove("actif");
       try{
@@ -674,10 +707,11 @@ async function basculerMicro(p){
         recevoir(p,buffer,"Enregistrement micro","micro — traitements demandés coupés ; état obtenu : "+etat);
       }catch(e){ $("#infos-"+p.id).textContent="Enregistrement reçu mais non décodable dans ce navigateur. Importez plutôt un fichier wav ou m4a."; }
     };
-    rec.start(); btn.textContent="Arrêter l'enregistrement"; btn.classList.add("actif");
+    rec.start(); btn.textContent="Arrêter l'enregistrement"; btn.classList.add("actif"); majBarreLecture();
     $("#infos-"+p.id).textContent="Enregistrement en cours… jouez une note isolée, avec du silence avant et après, puis arrêtez.";
   }catch(e){
     $("#infos-"+p.id).textContent="Micro refusé ou indisponible. Vérifiez la permission du navigateur, ou importez un fichier enregistré par ailleurs.";
+    majBarreLecture();
   }
 }
 function recevoir(p,buffer,nom,source){
@@ -993,9 +1027,9 @@ async function lire(p,debut,fin){
   const src=ctx.createBufferSource(); src.buffer=p.buffer;
   src.connect(ctx.destination); /* aucun gain ajouté, aucune normalisation */
   p.lecture=src; p.lectureDepart=debut; p.lectureFin=fin; p.lectureDebut=ctx.currentTime;
-  $("#btn-lire-"+p.id).textContent="Pause";
+  $("#btn-lire-"+p.id).textContent="Pause"; majBarreLecture();
   src.onended=()=>{if(p.lecture===src){p.lecture=null;$("#btn-lire-"+p.id).textContent="Écouter";
-    cancelAnimationFrame(p.raf);dessinerDessus(p);majPosition(p);}};
+    cancelAnimationFrame(p.raf);dessinerDessus(p);majPosition(p);majBarreLecture();}};
   src.start(0,debut,Math.max(0.01,fin-debut));
   const suivre=()=>{
     if(!p.lecture) return;
@@ -1009,6 +1043,7 @@ function arreterLecture(p){
   if(p.lecture){const s=p.lecture;p.lecture=null;try{s.onended=null;s.stop();}catch(e){}}
   cancelAnimationFrame(p.raf);
   const b=$("#btn-lire-"+p.id); if(b)b.textContent="Écouter";
+  majBarreLecture();
 }
 
 /* ================= Repères ================= */
@@ -1394,6 +1429,46 @@ function brancherAtlas(){
   $("#btn-atlas-b").addEventListener("click",()=>chargerAtlas("B"));
 }
 
+/* ================= Barre de lecture fixe =================
+   Mêmes gestes que les boutons des prises, toujours sous le pouce :
+   écouter/pause et enregistrer/arrêter pour A et B, retour aux prises.
+   États synchronisés par majBarreLecture(), appelée à chaque changement
+   de lecture, d'enregistrement ou d'arrivée d'une prise. */
+function majBarreLecture(){
+  for(const id of ["A","B"]){
+    const p=prises[id];
+    const lireBtn=$("#barre-lire-"+id), microBtn=$("#barre-micro-"+id);
+    if(!lireBtn||!microBtn) continue;
+    const autreEnregistre=prises[id==="A"?"B":"A"].enregistrement;
+    lireBtn.disabled=!p.buffer||!!p.enregistrement;
+    lireBtn.innerHTML='<span class="pastille" style="background:'+p.couleur+'"></span>'
+      +(p.lecture?"Pause ":"Écouter ")+id;
+    lireBtn.classList.toggle("actif",!!p.lecture);
+    lireBtn.setAttribute("aria-label",(p.lecture?"Pause, prise ":"Écouter la prise ")+id);
+    microBtn.disabled=!!autreEnregistre;
+    microBtn.textContent=p.enregistrement?"Arrêter "+id:"Enregistrer "+id;
+    microBtn.classList.toggle("actif",!!p.enregistrement);
+    microBtn.setAttribute("aria-label",p.enregistrement
+      ?"Arrêter l'enregistrement de la prise "+id
+      :"Enregistrer au micro dans la prise "+id);
+  }
+}
+function brancherBarreLecture(){
+  for(const id of ["A","B"]){
+    const p=prises[id];
+    $("#barre-lire-"+id).addEventListener("click",()=>{
+      if(p.lecture) arreterLecture(p);
+      else lire(p,p.curseur>=p.duree-0.01?0:p.curseur,p.duree);
+    });
+    $("#barre-micro-"+id).addEventListener("click",()=>basculerMicro(p));
+  }
+  $("#barre-prises").addEventListener("click",()=>{
+    const cible=$("#prise-A")||$("#prises");
+    if(cible) cible.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  majBarreLecture();
+}
+
 /* ================= Aide bilingue FR/EN ================= */
 function brancherAideLangue(){
   const CLE_LANG="trex-v2-aide-langue";
@@ -1415,7 +1490,7 @@ function brancherAideLangue(){
   appliquer(garde==="en"?"en":"fr");
 }
 
-construirePrises(); brancherAtlas(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur(); brancherAideLangue();
+construirePrises(); brancherBarreLecture(); brancherAtlas(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur(); brancherAideLangue();
 try{
   const garde=localStorage.getItem(CLE);
   if(garde) appliquerEtat(JSON.parse(garde));
