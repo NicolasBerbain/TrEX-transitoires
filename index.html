@@ -155,7 +155,7 @@
     <span class="accordeur-note" id="accordeur-note" aria-hidden="true"></span>
     <button type="button" id="btn-accordeur" class="secondaire">Activer le micro</button>
     <label class="diapason">Diapason
-      <input type="number" id="diapason" min="415" max="466" step="1" value="440" aria-label="Diapason de référence en hertz"> Hz
+      <input type="number" id="diapason" min="415" max="466" step="1" value="442" aria-label="Diapason de référence en hertz"> Hz
     </label>
   </div>
   <p class="petit">Un garde-fou, pas un accordeur : trois lumières pour vérifier, du coin
@@ -349,7 +349,7 @@
     <p>Dans le petit boîtier qui reste visible sur le bord droit de l'écran pendant que vous défilez, trois lumières verticales contrôlent la hauteur pendant que vous jouez : en haut,
     <b>rouge</b> si c'est trop haut, au milieu <b>verte</b> si c'est juste dans une marge tolérante
     (environ ±15 cents), en bas <b>vert kaki foncé</b> si c'est trop bas. Le diapason de référence
-    est réglable de 415 à 466 Hz et mémorisé dans ce navigateur. Le boîtier se déplace à volonté, au doigt ou à la souris, pour ne masquer ni les graphiques ni les boutons ; sa place est mémorisée dans ce navigateur.</p>
+    est réglable de 415 à 466 Hz (442 Hz par défaut) et mémorisé dans ce navigateur. Le boîtier se déplace à volonté, au doigt ou à la souris, pour ne masquer ni les graphiques ni les boutons ; sa place est mémorisée dans ce navigateur.</p>
     <p>Ce n'est pas un accordeur : ni aiguille, ni chiffres, juste un garde-fou pour ne pas
     expérimenter en jouant complètement faux. La hauteur est estimée localement, au micro,
     par autocorrélation ; elle peut hésiter sur les attaques, les sons très brefs ou
@@ -465,7 +465,7 @@
     <p>In the small box that stays visible on the right edge of the screen while you scroll, three vertical lights check the pitch while you play: at the top,
     <b>red</b> if it is sharp, in the middle <b>green</b> if it is in tune within a tolerant margin
     (about ±15 cents), at the bottom <b>dark khaki green</b> if it is flat. The reference pitch
-    can be set from 415 to 466 Hz and is stored in this browser. The box can be moved freely, by finger or mouse, so that it covers neither the graphs nor the buttons; its place is stored in this browser.</p>
+    can be set from 415 to 466 Hz (442 Hz by default) and is stored in this browser. The box can be moved freely, by finger or mouse, so that it covers neither the graphs nor the buttons; its place is stored in this browser.</p>
     <p>This is not a tuner: no needle, no figures, just a safeguard so that exploring does not mean
     playing completely out of tune. Pitch is estimated locally, from the microphone,
     by autocorrelation; it may hesitate on attacks and on very short or
@@ -1118,10 +1118,11 @@ function etatExportable(){
 function sauver(){
   try{localStorage.setItem(CLE,JSON.stringify(etatExportable()));}catch(e){}
 }
-function appliquerEtat(etat){
+function appliquerEtat(etat,depuisImport){
   if(!etat||etat.format!=="TrEX") throw new Error("format");
   Object.assign(reglages,etat.reglages||{});
-  if(etat.diapason) diapason=borne(Number(etat.diapason)||440,415,466);
+  if(depuisImport&&etat.diapason){diapasonOublie=false;diapason=borne(Math.round(Number(etat.diapason)||442),415,466);
+    try{localStorage.setItem("trex-v2-diapason",String(diapason));}catch(e){}}
   $("#diapason").value=diapason;
   $("#intention").value=etat.intention||"";
   for(const id of ["A","B"]) majHauteurPrise(prises[id]);
@@ -1155,11 +1156,12 @@ function brancherConservation(){
   });
   $("#fichier-import").addEventListener("change",async e=>{
     const f=e.target.files[0]; e.target.value=""; if(!f)return;
-    try{appliquerEtat(JSON.parse(await f.text()));sauver();
+    try{appliquerEtat(JSON.parse(await f.text()),true);sauver();
       $("#message-conservation").textContent="Export réimporté. Rechargez les prises audio pour retrouver les graphiques.";}
     catch(err){$("#message-conservation").textContent="Ce fichier n'est pas un export TrEX lisible.";}
   });
   $("#btn-oublier").addEventListener("click",()=>{
+    diapasonOublie=true;
     try{localStorage.removeItem(CLE);localStorage.removeItem("trex-v2-diapason");}catch(e){}
     $("#message-conservation").textContent="Repères, observations et réglages oubliés dans ce navigateur. L'écran actuel n'est pas effacé.";
   });
@@ -1179,8 +1181,16 @@ function brancherReglages(){
 /* ================= Accordeur garde-fou : trois lumières =================
    Pas un accordeur : rouge trop haut, verte juste (marge tolérante,
    environ ±15 cents), vert kaki foncé trop bas. Diapason réglable. */
-let diapason=440;
-try{diapason=borne(Number(localStorage.getItem("trex-v2-diapason"))||440,415,466);}catch(e){}
+let diapason=442;
+let diapasonOublie=false;
+try{diapason=borne(Number(localStorage.getItem("trex-v2-diapason"))||442,415,466);}catch(e){}
+function enregistrerDiapason(){
+  if(diapasonOublie) return;
+  const champ=$("#diapason");
+  const saisie=champ?Math.round(Number(champ.value)):NaN;
+  if(saisie>=415&&saisie<=466) diapason=saisie;
+  try{localStorage.setItem("trex-v2-diapason",String(diapason));}catch(e){}
+}
 const NOMS_NOTES=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
 function noteDepuisFrequence(f){
   if(!f||!isFinite(f)) return null;
@@ -1333,12 +1343,15 @@ function brancherAccordeur(){
   $("#diapason").value=diapason;
   $("#btn-accordeur").addEventListener("click",basculerAccordeur);
   $("#diapason").addEventListener("change",e=>{
-    diapason=borne(Math.round(Number(e.target.value)||440),415,466);
+    diapasonOublie=false;
+    diapason=borne(Math.round(Number(e.target.value)||442),415,466);
     e.target.value=diapason;
-    try{localStorage.setItem("trex-v2-diapason",String(diapason));}catch(err){}
+    enregistrerDiapason();
     for(const id of ["A","B"]) majHauteurPrise(prises[id]);
     sauver();
   });
+  window.addEventListener("pagehide",enregistrerDiapason);
+  window.addEventListener("beforeunload",enregistrerDiapason);
   $("#intention").addEventListener("input",sauver);
 }
 
