@@ -1433,7 +1433,7 @@ async function chargerAtlas(idPrise){
     p.nom="Référence Iowa — "+note+" ("+ATLAS_NOTES_FR[note[0]]+") ff, "+(jeu==="vib"?"vibrato":"sans vibrato");
     $("#nom-"+idPrise).value=p.nom;
     recevoir(p,buffer,fichier,"atlas Iowa, note ff intégrale, niveau non égalisé — commencez à faible volume");
-    msg.textContent="Chargé en prise "+idPrise+" : "+p.nom+". Écoutez-la dans la prise "+idPrise+", ci-dessus.";
+    msg.textContent="Chargé en prise "+idPrise+" : "+p.nom+". Écoutez-la dans la prise "+idPrise+", ci-dessous.";
     document.querySelector("#prise-"+idPrise).scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){
     msg.textContent="Impossible de charger l'extrait ici. L'atlas a besoin des fichiers du dossier atlas/ à côté de cette page (page en ligne, ou dossier complet sur l'ordinateur) ; un index.html seul, ouvert depuis les fichiers du téléphone, ne peut pas les atteindre.";
