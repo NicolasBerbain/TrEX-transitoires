@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TrEX — Transitoires Explorer</title>
 <!--
-  TrEX — Transitoires Explorer. Brouillon v2, 27 décembre 2026 (interface réordonnée, accordeur garde-fou à trois lumières).
-  Un seul fichier autonome : aucune bibliothèque, aucune police, aucune image externe.
+  TrEX — Transitoires Explorer. Version du 30 décembre 2026 (interface réordonnée du 27/12, accordeur garde-fou à trois lumières, atlas d'attaques de référence Iowa).
+  Aucune bibliothèque, aucune police, aucune image externe. Les extraits de l'atlas sont des fichiers WAV voisins (dossier atlas/), chargés à la demande seulement.
   Tout le traitement audio est local, dans le navigateur. Rien n'est envoyé.
   Écoute d'abord, graphiques ensuite. Aucun score, aucun jugement automatique.
 -->
@@ -148,6 +148,46 @@
 </section>
 
 <div id="prises"></div>
+
+<section class="carte"><details class="bloc-replie" id="atlas">
+  <summary>Atlas d'attaques de référence</summary>
+  <p class="petit">24 notes isolées <i>ff</i> de la collection <b>University of Iowa Musical
+  Instrument Samples</b> (Lawrence Fritts) : do, mi, sol, si dans trois octaves, en vibrato
+  et sans vibrato. Chargez un extrait comme prise A ou B, puis enregistrez ou importez
+  votre propre prise dans l'autre emplacement pour comparer à l'oreille, enveloppe et
+  spectrogramme comme d'habitude. Ce sont des repères d'écoute, pas des modèles à imiter :
+  <i>ff</i> seulement, notes préparées pour une banque de sons, aucun score, aucun verdict.</p>
+  <div class="rangee">
+    <label>Note
+      <select id="atlas-note" aria-label="Note de l'atlas">
+        <option value="C4">C4 — do</option><option value="E4">E4 — mi</option>
+        <option value="G4">G4 — sol</option><option value="B4">B4 — si</option>
+        <option value="C5">C5 — do</option><option value="E5">E5 — mi</option>
+        <option value="G5">G5 — sol</option><option value="B5">B5 — si</option>
+        <option value="C6">C6 — do</option><option value="E6">E6 — mi</option>
+        <option value="G6">G6 — sol</option><option value="B6">B6 — si</option>
+      </select>
+    </label>
+    <label>Jeu
+      <select id="atlas-jeu" aria-label="Vibrato ou sans vibrato">
+        <option value="nonvib">sans vibrato</option>
+        <option value="vib">vibrato</option>
+      </select>
+    </label>
+  </div>
+  <div class="rangee">
+    <button type="button" id="btn-atlas-a" class="secondaire">Charger en prise A</button>
+    <button type="button" id="btn-atlas-b" class="secondaire">Charger en prise B</button>
+    <span class="infos" id="atlas-message" role="status"></span>
+  </div>
+  <p class="petit">Commencez à faible volume : aucun niveau n'a été égalisé, ni entre les
+  extraits, ni avec votre prise. L'extrait choisi n'est chargé qu'au clic (environ 650 Ko).
+  Pour aller plus loin : <a href="atlas/note-de-lecture.html">note de lecture de l'atlas</a>
+  (mesures exploratoires, figures, limites), <a href="atlas/TrEX-atlas-attaques.xlsx">classeur
+  de mesures</a>, <a href="atlas/provenance.md">provenance et conditions de réutilisation</a>.
+  Enregistrements librement utilisables « for any projects, without restrictions »
+  (University of Iowa) ; attribution conservée ici et dans la provenance.</p>
+</details></section>
 
 <section class="carte" aria-label="Intervalle entre repères">
   <h2>Intervalle entre deux repères</h2>
@@ -297,11 +337,35 @@
     le même contrôle sur la hauteur médiane du son installé.</p>
   </details>
   <details>
+    <summary>L'atlas d'attaques de référence (Iowa)</summary>
+    <p>La section repliée « Atlas d'attaques de référence », après les prises A et B,
+    permet de charger une note isolée de référence comme prise A ou B : do, mi, sol, si
+    dans trois octaves (C4 à B6, notation scientifique), en vibrato et sans vibrato,
+    soit 24 extraits. Chargez par exemple la référence en A, puis enregistrez votre
+    propre essai de la même note en B, et comparez à l'oreille avant de regarder
+    l'enveloppe et le spectrogramme. Vos repères et observations fonctionnent comme
+    pour n'importe quelle prise.</p>
+    <p><b>Provenance.</b> University of Iowa Musical Instrument Samples, collection créée
+    par Lawrence Fritts (Electronic Music Studios, University of Iowa), librement
+    utilisable « for any projects, without restrictions ». Les WAV sont les notes
+    publiées intégrales, converties sans perte depuis l'AIFF d'origine : aucun gain,
+    aucun filtre, aucun fondu ajouté, aucune recoupe. Détail complet dans le fichier
+    de provenance lié depuis la section atlas.</p>
+    <p><b>Limites.</b> Nuance <i>ff</i> seulement, une seule prise par note et par jeu,
+    notes préparées pour une banque de sons, interprète et conditions exactes non
+    établis avec certitude, frontières non vérifiées par écoute humaine. Aucun niveau
+    n'est égalisé : commencez à faible volume. Ce ne sont pas des modèles à imiter et
+    TrEX n'en tire aucun score : une attaque de référence plus courte ou plus longue
+    n'est ni meilleure ni moins bonne. La note de lecture de l'atlas explique les
+    mesures exploratoires et pourquoi elles restent provisoires.</p>
+  </details>
+  <details>
     <summary>À propos, remerciements et crédits</summary>
     <p><b>TrEX — Transitoires Explorer</b><br>
     Conception et réalisation : <b>Nicolas Berbain</b>, enseignant flûtiste.<br>
     Version 0.1 – 2026</p>
     <p>Merci aux premiers testeurs pour leur temps et leurs retours.</p>
+    <p>Extraits de l'atlas : University of Iowa Musical Instrument Samples, Lawrence Fritts, librement utilisables sans restrictions.</p>
     <p><b>Outil pédagogique librement accessible et gratuit, en phase de test.</b>
     Tout est traité localement, dans le navigateur : rien n'est envoyé, aucun compteur.</p>
     <p>© 2026 Nicolas Berbain – Tous droits réservés sur les éléments originaux de cette création.</p>
@@ -385,11 +449,33 @@
     the same check on the median pitch of the settled sound.</p>
   </details>
   <details>
+    <summary>The reference attack atlas (Iowa)</summary>
+    <p>The folded “Atlas d'attaques de référence” (Reference attack atlas) section,
+    after takes A and B, lets you load an isolated reference note as take A or B:
+    C, E, G and B in three octaves (C4 to B6, scientific notation), with and without
+    vibrato — 24 excerpts in all. For example, load the reference as A, then record
+    your own attempt at the same note as B, and compare by ear before looking at the
+    envelope and spectrogram. Your markers and observations work as for any take.</p>
+    <p><b>Provenance.</b> University of Iowa Musical Instrument Samples, a collection
+    created by Lawrence Fritts (Electronic Music Studios, University of Iowa), freely
+    usable “for any projects, without restrictions”. The WAV files are the complete
+    published notes, converted losslessly from the original AIFF: no gain, no filter,
+    no added fade, no trimming. Full details are in the provenance file linked from
+    the atlas section.</p>
+    <p><b>Limits.</b> <i>ff</i> only, a single take per note and playing style, notes
+    prepared for a sound bank, performer and exact conditions not established with
+    certainty, boundaries not verified by human listening. No levels are equalised:
+    start at low volume. These are not models to imitate and TrEX draws no score from
+    them: a shorter or longer reference attack is neither better nor worse. The atlas
+    reading note explains the exploratory measurements and why they remain provisional.</p>
+  </details>
+  <details>
     <summary>About, acknowledgements and credits</summary>
     <p><b>TrEX — Transitoires Explorer</b><br>
     Designed and developed by <b>Nicolas Berbain</b>, flute teacher.<br>
     Version 0.1 – 2026</p>
     <p>Many thanks to the first testers for their time and feedback.</p>
+    <p>Atlas excerpts: University of Iowa Musical Instrument Samples, Lawrence Fritts, freely usable without restrictions.</p>
     <p><b>A free educational tool, freely available to all, currently in a testing phase.</b>
     Everything is processed locally, in the browser: nothing is sent, no counter.</p>
     <p>© 2026 Nicolas Berbain – All rights reserved for the original elements of this work.</p>
@@ -1277,6 +1363,37 @@ function brancherDeplacementAccordeur(){
   });
 }
 
+/* ================= Atlas d'attaques de référence (Iowa) =================
+   24 notes ff, vibrato et sans vibrato, fichiers WAV voisins chargés à la
+   demande seulement (dossier atlas/extraits/). Aucun niveau égalisé, aucun
+   score : un repère d'écoute à charger en prise A ou B. */
+const ATLAS_NOTES_FR={C:"do",E:"mi",G:"sol",B:"si"};
+async function chargerAtlas(idPrise){
+  const note=$("#atlas-note").value, jeu=$("#atlas-jeu").value;
+  const fichier="Flute."+jeu+".ff."+note+".stereo.wav";
+  const msg=$("#atlas-message");
+  msg.textContent="Chargement de "+note+" "+(jeu==="vib"?"vibrato":"sans vibrato")+"…";
+  try{
+    const reponse=await fetch("atlas/extraits/"+fichier);
+    if(!reponse.ok) throw new Error("HTTP "+reponse.status);
+    const donnees=await reponse.arrayBuffer();
+    const buffer=await audio().decodeAudioData(donnees);
+    const p=prises[idPrise];
+    /* Nom explicite, pour ne pas confondre référence et prise personnelle. */
+    p.nom="Référence Iowa — "+note+" ("+ATLAS_NOTES_FR[note[0]]+") ff, "+(jeu==="vib"?"vibrato":"sans vibrato");
+    $("#nom-"+idPrise).value=p.nom;
+    recevoir(p,buffer,fichier,"atlas Iowa, note ff intégrale, niveau non égalisé — commencez à faible volume");
+    msg.textContent="Chargé en prise "+idPrise+" : "+p.nom+". Écoutez-la dans la prise "+idPrise+", ci-dessus.";
+    document.querySelector("#prise-"+idPrise).scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){
+    msg.textContent="Impossible de charger l'extrait ici. L'atlas a besoin des fichiers du dossier atlas/ à côté de cette page (page en ligne, ou dossier complet sur l'ordinateur) ; un index.html seul, ouvert depuis les fichiers du téléphone, ne peut pas les atteindre.";
+  }
+}
+function brancherAtlas(){
+  $("#btn-atlas-a").addEventListener("click",()=>chargerAtlas("A"));
+  $("#btn-atlas-b").addEventListener("click",()=>chargerAtlas("B"));
+}
+
 /* ================= Aide bilingue FR/EN ================= */
 function brancherAideLangue(){
   const CLE_LANG="trex-v2-aide-langue";
@@ -1298,7 +1415,7 @@ function brancherAideLangue(){
   appliquer(garde==="en"?"en":"fr");
 }
 
-construirePrises(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur(); brancherAideLangue();
+construirePrises(); brancherAtlas(); brancherReglages(); brancherConservation(); brancherAccordeur(); brancherDeplacementAccordeur(); brancherAideLangue();
 try{
   const garde=localStorage.getItem(CLE);
   if(garde) appliquerEtat(JSON.parse(garde));
