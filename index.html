@@ -116,14 +116,39 @@
 <body>
 <header>
   <h1>TrEX — Transitoires Explorer</h1>
-  <p class="sous">explorer comment le son s'établit et s'éteint</p>
+  <p class="sous">Écouter comment le son naît, se transforme et s'éteint.</p>
   <p class="local">Traitement local, dans ce navigateur. Rien n'est envoyé, rien n'est mesuré à distance.</p>
   <p class="local"><b>Version fichier unique — 24 sons Iowa intégrés, sans dossier audio à installer.</b></p>
 </header>
 <main>
 
-<section class="carte" aria-labelledby="comprendre-trex-titre">
-  <h2 id="comprendre-trex-titre">Pour que la flûte parle</h2>
+<section class="carte" aria-labelledby="demarrer-trex-titre">
+  <h2 id="demarrer-trex-titre">L'oreille d'abord, les graphiques ensuite</h2>
+  <ol aria-label="Pour commencer">
+    <li><b>Écouter</b> <a href="#exemple-attaque-a">l'exemple A/B</a>.</li>
+    <li><b>Essayer</b> : <a href="#atlas-note">atlas</a> ou <a href="#prises">vos prises</a>.</li>
+    <li><b>Explorer les vues.</b></li>
+  </ol>
+  <details id="exemple-attaque">
+    <summary>Écouter deux prises du même do</summary>
+<p>Deux prises du même do : <b>écoutez comment chaque note commence et prend sa place.</b> B est abaissé de 8,15 dB pour rapprocher son niveau moyen de celui de A.</p>
+<p><b>Écoute conseillée au casque, à volume modéré.</b> Écoutez A puis B, en gardant le même réglage de volume.</p>
+<section><h3>A — Niveau original</h3><audio id="exemple-attaque-a" controls preload="none" style="display:block;width:100%;max-width:100%" aria-label="Exemple A : première prise au niveau original"></audio><p class="note">Une prise intégrale du même do que B.</p></section>
+<section><h3>B — Niveau abaissé de 8,15 dB</h3><audio id="exemple-attaque-b" controls preload="none" style="display:block;width:100%;max-width:100%" aria-label="Exemple B : seconde prise au niveau rapproché"></audio><p class="note">Seul un réglage fixe du volume est appliqué à B. Sans coupe, sans fondu et sans compression.</p></section>
+<section aria-labelledby="durees-entrees"><h3 id="durees-entrees">Un repère pour comparer</h3>
+<p>Avec le même repère de montée du niveau enregistré : <b>environ 150 ms pour A et 16 ms pour B</b>, soit environ 134 ms d'écart.</p>
+<p><b>Ces valeurs décrivent une montée du niveau, pas le transitoire complet.</b> Une montée plus rapide n'est pas nécessairement une meilleure entrée.</p></section>
+<p class="note"><b>A est étiqueté sans vibrato, B avec vibrato.</b> Cette comparaison permet d'explorer deux entrées, mais pas d'attribuer toutes les différences entendues à leur seule attaque.</p>
+<details class="methode-exemple"><summary>Méthode et limites</summary>
+<details><summary>Comment les durées ont été calculées</summary><p class="note">Même méthode appliquée aux deux fichiers écoutés ici : moyenne des deux canaux, puis niveau RMS sur une fenêtre glissante de 5 ms. La référence est le RMS de la portion située entre 0,4 et 0,9 seconde dans chaque source, hors silence technique ajouté. Nous repérons le premier franchissement de 10 %, puis de 90 % de cette référence, dans les 1,2 premières secondes de la source. Le temps entre ces deux franchissements vaut 149,6 ms pour A et 15,9 ms pour B, soit 133,7 ms d'écart ; les valeurs du texte sont arrondies. Il s'agit d'un repère de montée d'amplitude, pas d'un seuil d'audibilité, d'une mesure complète du transitoire ou d'une validation perceptive. Les valeurs dépendent notamment de la fenêtre, de la référence et des seuils choisis ; des variations de niveau ou le vibrato peuvent influencer ce repère.</p></details>
+<details><summary>Comment les niveaux ont été rapprochés</summary><p class="note">Source : University of Iowa Musical Instrument Samples, Lawrence Fritts. A : Flute.nonvib.ff.C6.stereo.wav ; B : Flute.vib.ff.C6.stereo.wav, fichiers de lecture intégraux en WAV PCM16 stéréo 48 kHz. Référence : niveau RMS sur 0,4 à 0,9 seconde de chaque source (0,55 à 1,05 seconde dans ces fichiers, qui commencent par 150 ms de silence technique). Le même facteur 0,39110148 est appliqué à tous les échantillons de B, soit 8,15 dB d'atténuation. Les crêtes ne sont pas égalisées et aucun gain variable n'est appliqué. A est au niveau du fichier source ; les deux fichiers originaux sont conservés à l'identique. B conserve sa durée et les mêmes silences ; seule son amplitude est réduite, avec arrondi PCM16.</p></details>
+<p class="note">Ces durées ne disent pas à quel moment la hauteur et la couleur ont fini de se former, ni quand le musicien sent que « la flûte parle ». Elles ne mesurent pas le délai entre son geste et le premier son. Le vibrato, le timbre et le développement du son diffèrent entre les prises ; rapprocher les niveaux enregistrés ne garantit pas une sensation de volume identique. Cette paire reste exploratoire, sans classement des entrées. Les petits haut-parleurs d'un téléphone peuvent masquer certaines différences.</p>
+</details>
+
+    <p id="exemple-attaque-message" class="infos" role="status" aria-live="polite"></p>
+  </details>
+  <details class="bloc-replie" id="comprendre-trex-notice">
+    <summary id="comprendre-trex-titre">Pour que la flûte parle</summary>
   <p>Nous abordons ici le son en musiciens, en artistes, quel que soit notre niveau de
   pratique. Le point de départ est une expérience familière : cette sensation que la
   flûte répond, que le son prend vie. Les images et les mesures viennent soutenir
@@ -133,28 +158,6 @@
   le son apparaît et prend forme : son volume, sa hauteur et sa couleur peuvent
   évoluer chacun à leur rythme. Il y a aussi un transitoire lorsque le son s'éteint.
   Ce n'est donc pas seulement le petit bruit de langue, ni forcément un défaut à supprimer.</p>
-  <p><b>Un exemple à écouter :</b> deux prises intégrales du même do, à niveaux rapprochés.
-  Il ne s'agit pas d'un son « avec » puis « sans transitoire » : les deux ont leur propre entrée.</p>
-  <details id="exemple-attaque">
-    <summary>Écouter deux prises : leurs débuts, leurs différences et leurs limites</summary>
-
-<p><b>A est inchangé. Une copie de B est simplement baissée d'environ 8,15 dB.</b> Nous rapprochons ainsi le niveau moyen d'une portion tenue des deux sons. Les fichiers originaux sont conservés.</p>
-<section aria-labelledby="durees-entrees"><h2 id="durees-entrees">Ce qui diffère au début des deux sons</h2>
-<p>Pour donner un repère concret, nous avons mesuré une partie du début de chaque note : le temps que met le niveau enregistré à monter entre deux repères définis de la même façon.</p>
-<ul><li><b>A : environ 150 millisecondes</b>, soit 0,15 seconde.</li><li><b>B : environ 16 millisecondes</b>, soit 0,016 seconde.</li></ul>
-<p>Cela représente <b>environ 134 millisecondes d'écart</b> : B franchit ces deux repères plus rapidement que A.</p>
-<p><b>Ce sont des durées de montée du niveau, pas la durée totale des transitoires.</b> Elles ne disent pas à quel moment la hauteur et la couleur ont fini de se former, ni quand le musicien sent que « la flûte parle ». Elles ne mesurent pas non plus le délai entre son geste et le premier son, et une durée plus courte ne signifie pas une meilleure entrée.</p></section>
-<p><b>Écoute conseillée au casque, à volume modéré.</b> Gardez le même réglage de volume pour A et B. Les petits haut-parleurs d'un téléphone peuvent masquer certaines différences.</p>
-<p>Écoutez A puis B. La différence de présence vous semble-t-elle toujours aussi grande ? Écoutez également la façon dont chaque note commence.</p>
-<section><h2>A — Première prise, inchangée</h2><audio id="exemple-attaque-a" controls preload="none" style="display:block;width:100%;max-width:100%" aria-label="Exemple A : première prise au niveau original"></audio><p class="note">Exactement le même fichier que la prise 1 précédente.</p></section>
-<section><h2>B — Seconde prise, volume abaissé</h2><audio id="exemple-attaque-b" controls preload="none" style="display:block;width:100%;max-width:100%" aria-label="Exemple B : seconde prise au niveau rapproché"></audio><p class="note">Un seul réglage de volume appliqué à toute la note : ni coupe, ni fondu, ni compression ajouté.</p></section>
-<p class="note"><b>Une limite importante : A est étiqueté sans vibrato, B avec vibrato.</b> Le vibrato ajoute une différence qui peut orienter l'écoute. Le timbre et la façon dont le son se développe diffèrent aussi. Rapprocher les niveaux enregistrés ne garantit pas une sensation de volume identique et ne supprime pas ces autres différences. Cette paire reste donc exploratoire : elle ne démontre pas à elle seule le rôle de l'attaque et ne permet pas d'attribuer toute différence entendue aux seuls transitoires.</p>
-<details><summary>Comment les durées ont été calculées</summary><p class="note">Même méthode appliquée aux deux fichiers écoutés ici : moyenne des deux canaux, puis niveau RMS sur une fenêtre glissante de 5 ms. La référence est le RMS de la portion située entre 0,4 et 0,9 seconde dans chaque source, hors silence technique ajouté. Nous repérons le premier franchissement de 10 %, puis de 90 % de cette référence, dans les 1,2 premières secondes de la source. Le temps entre ces deux franchissements vaut 149,6 ms pour A et 15,9 ms pour B, soit 133,7 ms d'écart ; les valeurs du texte sont arrondies. Il s'agit d'un repère de montée d'amplitude, pas d'un seuil d'audibilité, d'une mesure complète du transitoire ou d'une validation perceptive. Les valeurs dépendent notamment de la fenêtre, de la référence et des seuils choisis ; des variations de niveau ou le vibrato peuvent influencer ce repère.</p></details>
-<details><summary>Comment les niveaux ont été rapprochés</summary><p class="note">Source : University of Iowa Musical Instrument Samples, Lawrence Fritts. A : Flute.nonvib.ff.C6.stereo.wav ; B : Flute.vib.ff.C6.stereo.wav, versions de lecture intégrales préparées précédemment en WAV PCM16 stéréo 48 kHz. Référence : niveau RMS sur 0,4 à 0,9 seconde de chaque source (0,55 à 1,05 seconde dans ces fichiers, qui commencent par 150 ms de silence technique). Le même facteur 0,39110148 est appliqué à tous les échantillons de B, soit 8,15 dB d'atténuation. Les crêtes ne sont pas égalisées et aucun gain variable n'est appliqué. A et les deux fichiers originaux sont conservés à l'identique. B conserve sa durée et les mêmes silences ; seule son amplitude est réduite, avec arrondi PCM16.</p></details>
-
-    <p id="exemple-attaque-message" class="infos" role="status" aria-live="polite"></p>
-  </details>
-
   <h3>Et le temps de réponse ?</h3>
   <p>Nous nous intéressons d'abord à la manière dont le son, une fois apparu,
   s'établit. Quand sentons-nous qu'il est pleinement là ? Une réponse ressentie comme
@@ -176,13 +179,13 @@
     <p>Le but est de mieux entendre et de choisir plus librement, pour retrouver
     ensuite le mouvement de la phrase, sans avoir à surveiller l'écran.</p>
   </details>
+  </details>
 </section>
 
 <section class="carte" aria-label="Intention et accordeur de contrôle">
-  <h2>Écouter d'abord</h2>
-  <p>Deux prises courtes de notes isolées, A et B. Écoutez-les avant de regarder les
-  graphiques, notez ce qui semble différent, puis agrandissez l'attaque et l'extinction.
-  TrEX ne donne ni score, ni verdict : il aide à réécouter et à décrire ce que l'on entend.</p>
+  <h2>Vos deux prises</h2>
+  <p>Enregistrez ou importez deux notes, ou choisissez un son de l'atlas.
+  Écoutez, notez vos impressions, puis comparez avec les graphiques.</p>
   <label for="intention">Mon intention pour ces deux prises</label>
   <input type="text" class="intention" id="intention" placeholder="Par exemple : une attaque douce, mais immédiatement présente…">
   <div class="accordeur" id="accordeur" aria-label="Accordeur de contrôle">
@@ -198,8 +201,9 @@
       <input type="number" id="diapason" min="415" max="466" step="1" value="440" aria-label="Diapason de référence en hertz"> Hz
     </label>
   </div>
-  <p class="petit">Un garde-fou, pas un accordeur : trois lumières pour vérifier, du coin
-  de l'œil, que l'expérimentation ne fait pas jouer complètement faux. De haut en bas : rouge si c'est trop haut, verte au milieu si c'est juste dans une marge tolérante, vert kaki foncé en bas si c'est trop bas. Le boîtier reste apparent quand on défile, et se déplace à volonté au doigt ou à la souris : sa place est mémorisée.</p>
+  <p class="petit">Trois lumières pour garder un repère de hauteur, sans surveiller l'écran.
+  Le boîtier reste visible et se déplace au doigt ou à la souris ; sa place est mémorisée.
+  Le détail de son fonctionnement figure dans l'aide.</p>
   <p class="petit">Même téléphone, même pièce, même distance au micro pour les deux essais.
   Gardez un peu de silence avant et après chaque son.</p>
 </section>
@@ -207,13 +211,10 @@
 <div id="prises"></div>
 
 <section class="carte"><details class="bloc-replie" id="atlas">
-  <summary>Atlas d'attaques de référence</summary>
-  <p class="petit">24 notes isolées <i>ff</i> de la collection <b>University of Iowa Musical
-  Instrument Samples</b> (Lawrence Fritts) : do, mi, sol, si dans trois octaves, en vibrato
-  et sans vibrato. Chargez un extrait comme prise A ou B, puis enregistrez ou importez
-  votre propre prise dans l'autre emplacement pour comparer à l'oreille, enveloppe et
-  spectrogramme comme d'habitude. Ce sont des repères d'écoute, pas des modèles à imiter :
-  <i>ff</i> seulement, notes préparées pour une banque de sons, aucun score, aucun verdict.</p>
+  <summary>Atlas sonore Iowa — 24 notes à explorer</summary>
+  <p class="petit"><b>24 enregistrements à explorer, pas des modèles à reproduire.</b>
+  Tous sont étiquetés <i>ff</i> dans la source : do, mi, sol et si dans trois octaves,
+  avec et sans vibrato.</p>
   <div class="rangee">
     <label>Note
       <select id="atlas-note" aria-label="Note de l'atlas">
@@ -1516,7 +1517,7 @@ function brancherExempleAttaque(){
       lecteurs.forEach(autre=>{if(autre!==lecteur)autre.pause();});
       for(const p of Object.values(prises))arreterLecture(p);
       arreterAccordeur();reglerSessionAudio("playback");
-      message.textContent=i===0?"Exemple A : première prise, inchangée.":"Exemple B : autre prise intégrale, niveau rapproché de A.";
+      message.textContent=i===0?"Exemple A : prise au niveau original.":"Exemple B : autre prise intégrale, niveau rapproché de A.";
     });
     lecteur.addEventListener("error",()=>{message.textContent="Ce navigateur ne lit pas cet exemple WAV. Essayez de l'ouvrir dans un autre navigateur.";});
   });
